@@ -20,6 +20,7 @@
   "dependencies": {
     "@fontsource/bebas-neue": "^5.3.0",
     "@fontsource/inter": "^5.3.0",
+    "firebase": "13.4.0",
     "lucide-react": "^1.80.0",
     "react": "18.3.1",
     "react-dom": "18.3.1",
@@ -52,6 +53,13 @@
     "vitest": "4.1.12"
   },
   "allowScripts": {
-    "esbuild@0.25.12": true
+    "esbuild@0.25.12": true,
+    "@firebase/util": false,
+    "protobufjs": false
+  },
+  "overrides": {
+    "@firebase/firestore": {
+      "@grpc/grpc-js": "1.13.6"
+    }
   }
 }

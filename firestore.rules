@@ -1,0 +1,138 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function owner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+    function admin() {
+      return request.auth != null && request.auth.token.get('admin', false) == true;
+    }
+    function stringSize(value, max) {
+      return value is string && value.size() > 0 && value.size() <= max;
+    }
+    function integer(value, min, max) {
+      return value is int && value >= min && value <= max;
+    }
+    function edited(data) {
+      return data.updatedAt == request.time;
+    }
+    function created(data) {
+      return data.createdAt == request.time && edited(data);
+    }
+    function category(value) {
+      return value in ['comics', 'collectibles', 'merchandising'];
+    }
+    function optionalString(data, field, max) {
+      return !(field in data) || stringSize(data[field], max);
+    }
+    function image(value) {
+      return value is map && value.keys().hasOnly(['url', 'alt', 'storageKey'])
+        && stringSize(value.url, 2048) && value.url.matches('https://.+|/[^/].*')
+        && stringSize(value.alt, 200) && optionalString(value, 'storageKey', 512);
+    }
+    function comic(spec, subcategory) {
+      return subcategory in ['single-issues', 'trade-paperbacks', 'hardcovers', 'omnibus', 'deluxe-editions', 'manga']
+        && spec.keys().hasOnly(['publisher', 'authors', 'artists', 'language', 'pageCount', 'isbn', 'publicationYear'])
+        && stringSize(spec.publisher, 200) && stringSize(spec.language, 200)
+        && spec.authors is list && spec.authors.size() <= 20
+        && spec.artists is list && spec.artists.size() <= 20
+        && integer(spec.get('pageCount', 1), 1, 10000)
+        && optionalString(spec, 'isbn', 32)
+        && integer(spec.get('publicationYear', 1800), 1800, 2200);
+    }
+    function collectible(spec, subcategory) {
+      return subcategory in ['action-figures', 'statues', 'funko-pop', 'limited-editions', 'replicas']
+        && spec.keys().hasOnly(['manufacturer', 'material', 'scale', 'heightCm', 'limitedEdition', 'editionSize'])
+        && stringSize(spec.manufacturer, 200) && optionalString(spec, 'material', 200)
+        && optionalString(spec, 'scale', 200)
+        && spec.get('heightCm', 1) is number && spec.get('heightCm', 1) > 0 && spec.get('heightCm', 1) <= 1000
+        && spec.get('limitedEdition', false) is bool
+        && integer(spec.get('editionSize', 1), 1, 1000000);
+    }
+    function merchandise(spec, subcategory) {
+      return subcategory in ['apparel', 'accessories', 'posters', 'home']
+        && spec.keys().hasOnly(['material', 'size', 'color'])
+        && optionalString(spec, 'material', 200) && optionalString(spec, 'size', 200)
+        && optionalString(spec, 'color', 200);
+    }
+    function product(data) {
+      return data.keys().hasOnly(['name', 'nameNormalized', 'description', 'priceInCents', 'currency',
+        'stock', 'images', 'franchise', 'brand', 'characterIds', 'collectionIds', 'featured', 'active',
+        'category', 'subcategory', 'specifications', 'createdAt', 'updatedAt'])
+        && stringSize(data.name, 200) && stringSize(data.nameNormalized, 400)
+        && stringSize(data.description, 5000) && integer(data.priceInCents, 0, 1000000000)
+        && data.currency == 'ARS' && integer(data.stock, 0, 1000000)
+        && data.images is list && data.images.size() <= 4
+        && (data.images.size() <= 0 || image(data.images[0]))
+        && (data.images.size() <= 1 || image(data.images[1]))
+        && (data.images.size() <= 2 || image(data.images[2]))
+        && (data.images.size() <= 3 || image(data.images[3]))
+        && stringSize(data.franchise, 200) && stringSize(data.brand, 200)
+        && data.characterIds is list && data.characterIds.size() <= 20
+        && data.collectionIds is list && data.collectionIds.size() <= 20
+        && data.featured is bool && data.active is bool && data.specifications is map
+        && ((data.category == 'comics' && comic(data.specifications, data.subcategory))
+          || (data.category == 'collectibles' && collectible(data.specifications, data.subcategory))
+          || (data.category == 'merchandising' && merchandise(data.specifications, data.subcategory)));
+    }
+    match /products/{id} {
+      allow read: if admin() || resource.data.active == true;
+      allow create: if admin() && created(request.resource.data) && product(request.resource.data);
+      allow update: if admin() && edited(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt && product(request.resource.data);
+      allow delete: if admin();
+    }
+
+    function profile(data) {
+      return data.keys().hasOnly(['email', 'displayName', 'photoURL', 'role', 'createdAt', 'updatedAt'])
+        && stringSize(data.email, 320) && stringSize(data.displayName, 200)
+        && (data.photoURL == null || (stringSize(data.photoURL, 2048) && data.photoURL.matches('https://.+')))
+        && data.role in ['customer', 'admin'];
+    }
+    match /users/{uid} {
+      allow get: if owner(uid);
+      allow create: if owner(uid) && profile(request.resource.data) && created(request.resource.data)
+        && request.resource.data.role == 'customer' && request.resource.data.email == request.auth.token.email;
+      allow update: if owner(uid) && profile(request.resource.data) && edited(request.resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'photoURL', 'updatedAt']);
+    }
+
+    function cartItem(item) {
+      return item is map && item.size() == 8
+        && item.keys().hasOnly(['productId', 'name', 'category', 'image', 'unitPriceInCents', 'currency', 'quantity', 'stock'])
+        && item.productId is string && item.productId.size() <= 256
+        && item.name is string && item.name.size() <= 200
+        && category(item.category)
+        && (item.image == null || (item.image is map && item.image.keys().hasOnly(['url', 'alt', 'storageKey'])
+          && item.image.url is string && item.image.url.size() <= 2048
+          && item.image.alt is string && item.image.alt.size() <= 200
+          && optionalString(item.image, 'storageKey', 512)))
+        && item.currency == 'ARS'
+        && item.unitPriceInCents is int && item.unitPriceInCents >= 0 && item.unitPriceInCents <= 1000000000
+        && item.quantity is int && item.quantity >= 1 && item.quantity <= 99
+        && item.stock is int && item.stock >= 0 && item.stock <= 1000000;
+    }
+
+    function cartLine(items, index) {
+      return items.size() <= index || cartItem(items[index]);
+    }
+    function cart(data, uid) {
+      return data.keys().hasOnly(['userId', 'items', 'updatedAt']) && data.userId == uid
+        && edited(data) && data.items is list && data.items.size() <= 4
+        && cartLine(data.items, 0)
+        && cartLine(data.items, 1)
+        && cartLine(data.items, 2)
+        && cartLine(data.items, 3);
+    }
+    match /carts/{uid} {
+      allow get, delete: if owner(uid);
+      allow create, update: if owner(uid) && cart(request.resource.data, uid);
+    }
+
+    match /orders/{id} {
+      allow read: if admin() || owner(resource.data.userId);
+      // Creation and every transition require the privileged transaction boundary.
+      allow write: if false;
+    }
+  }
+}

@@ -6,6 +6,19 @@ import Header from '../../components/layout/Header'
 import { renderWithProviders } from '../test-utils'
 
 describe('Header', () => {
+  it('opens the desktop category menu and restores focus on Escape', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<Header />)
+    const toggle = screen.getByRole('button', { name: 'Categorías' })
+    await user.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    const manga = screen.getByRole('link', { name: 'Manga' })
+    expect(manga).toHaveAttribute('href', '/shop?category=comics&subcategory=manga')
+    manga.focus()
+    await user.keyboard('{Escape}')
+    expect(toggle).toHaveFocus()
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  })
   it('renders the main navigation links', () => {
     renderWithProviders(<Header />)
 

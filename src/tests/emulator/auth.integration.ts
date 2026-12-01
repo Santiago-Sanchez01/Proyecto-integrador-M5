@@ -1,0 +1,70 @@
+import { afterAll, describe, expect, it } from 'vitest'
+import { deleteApp } from 'firebase/app'
+import { confirmPasswordReset } from 'firebase/auth'
+import { app, auth } from '../../config/firebase'
+import { authService } from '../../services/auth.service'
+import {
+  createCustomerProfile,
+  getUserProfile,
+  updateUserProfile,
+} from '../../services/user.service'
+
+afterAll(() => deleteApp(app))
+
+describe('Authentication and Firestore profile in the Firebase emulators', () => {
+  it('registers, provisions a profile idempotently, resets the password and logs in again', async () => {
+    expect(app.options.projectId).toBe('demo-comic-vault')
+    expect(auth.emulatorConfig?.host).toBe('127.0.0.1')
+    const email = 'collector-' + crypto.randomUUID() + '@example.test'
+    const password = 'emulator-fixture-password'
+    const nextPassword = 'emulator-fixture-updated'
+    await authService.register({ email, password, displayName: 'Coleccionista de prueba' })
+    const user = authService.current()
+    if (!user) throw new Error('Expected signed-in emulator user')
+    expect(user.displayName).toBe('Coleccionista de prueba')
+    const token = await user.getIdTokenResult()
+    expect(token.claims.admin).toBeUndefined()
+    await createCustomerProfile('Coleccionista de prueba')
+    await createCustomerProfile('This should not overwrite the profile')
+    const profile = await getUserProfile(user.uid)
+    expect(profile).toMatchObject({
+      uid: user.uid,
+      email,
+      displayName: 'Coleccionista de prueba',
+      role: 'customer',
+    })
+    await updateUserProfile({
+      displayName: 'Nombre actualizado',
+      photoURL: 'https://example.test/photo.png',
+    })
+    await expect(getUserProfile(user.uid)).resolves.toMatchObject({
+      displayName: 'Nombre actualizado',
+      photoURL: 'https://example.test/photo.png',
+    })
+    await authService.logout()
+    expect(authService.current()).toBeNull()
+    await authService.reset({ email })
+    const response = await fetch(
+      'http://127.0.0.1:9099/emulator/v1/projects/demo-comic-vault/oobCodes',
+    )
+    expect(response.ok).toBe(true)
+    const data: unknown = await response.json()
+    if (typeof data !== 'object' || !data || !('oobCodes' in data) || !Array.isArray(data.oobCodes))
+      throw new Error('Unexpected OOB response')
+    const entry: unknown = data.oobCodes.find(
+      (item: unknown) =>
+        typeof item === 'object' && item !== null && 'email' in item && item.email === email,
+    )
+    if (
+      typeof entry !== 'object' ||
+      !entry ||
+      !('oobCode' in entry) ||
+      typeof entry.oobCode !== 'string'
+    )
+      throw new Error('Missing reset code')
+    await confirmPasswordReset(auth, entry.oobCode, nextPassword)
+    await authService.login({ email, password: nextPassword })
+    expect(authService.current()?.uid).toBe(user.uid)
+    await authService.logout()
+  })
+})

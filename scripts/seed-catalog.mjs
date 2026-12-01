@@ -16,7 +16,9 @@ try {
   })
   server = await createServer({
     configFile: false,
-    server: { middlewareMode: true },
+    cacheDir: 'node_modules/.vite-seed',
+    optimizeDeps: { noDiscovery: true },
+    server: { middlewareMode: true, hmr: false },
     appType: 'custom',
   })
   const { seedCatalog } = await server.ssrLoadModule('/src/data/seed.ts')

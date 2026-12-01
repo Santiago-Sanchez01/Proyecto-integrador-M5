@@ -5,14 +5,15 @@ import CartPage from '../../pages/store/CartPage'
 import { renderWithProviders } from '../test-utils'
 
 describe('CartPage', () => {
-  it('displays the empty cart state', () => {
+  it('displays the pending cart state', () => {
     renderWithProviders(<CartPage />)
 
     expect(
       screen.getByRole('heading', {
-        name: 'Tu carrito está vacío',
+        name: 'Mi carrito',
       }),
     ).toBeInTheDocument()
+    expect(screen.getByText(/carrito todav.a no est. habilitado/)).toBeInTheDocument()
   })
 
   it('allows the user to return to the catalog', () => {
@@ -20,7 +21,7 @@ describe('CartPage', () => {
 
     expect(
       screen.getByRole('link', {
-        name: 'Explorar colección',
+        name: 'Explorar catálogo',
       }),
     ).toHaveAttribute('href', '/shop')
   })

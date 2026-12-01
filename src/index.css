@@ -49,6 +49,34 @@
   }
 }
 
+@layer components {
+  .vault-hero {
+    background:
+      radial-gradient(ellipse at 76% 35%, #72542042, transparent 53%),
+      linear-gradient(125deg, #101010 35%, #201b13);
+  }
+
+  .vault-hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(123deg, transparent 0 23px, #d4af370d 24px 25px);
+    mask-image: linear-gradient(90deg, transparent 15%, black);
+    pointer-events: none;
+  }
+
+  .vault-hero-art {
+    background: radial-gradient(circle, #d4af3726, transparent 62%);
+  }
+
+  .vault-category,
+  .vault-feature {
+    background:
+      radial-gradient(ellipse at 100% 0%, #d4af3729, transparent 65%),
+      linear-gradient(125deg, #1c1c1c, #121212);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

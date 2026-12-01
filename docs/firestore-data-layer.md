@@ -21,7 +21,7 @@ Los costos se representan como enteros en centavos de ARS. Los datos del carrito
 
 - `listProducts` restringe siempre a activos. Devuelve hasta 12 productos y lee uno adicional para detectar otra página. El cursor corresponde a los filtros de esa consulta y normaliza variantes equivalentes del prefijo. Cada página conserva los dos límites del intervalo cuando existe un límite superior. La edición de un producto usa su fecha de actualización para detectar conflictos con cambios concurrentes.
 - Los filtros por categoría, subcategoría, destacado y editorial usan igualdad. Personaje y colección usan `array-contains`. El filtro por nombre usa un intervalo de prefijo sobre `nameNormalized`. La búsqueda opera sobre el comienzo del nombre normalizado.
-- Los índices compuestos de productos sirven para `active` con `nameNormalized`, `characterIds` o `collectionIds`.
+- Los índices compuestos de productos sirven para `active` con `nameNormalized`, `characterIds`, `collectionIds` o `createdAt` descendente para nuevos ingresos.
 - Los listados de órdenes se ordenan por fecha descendente y tienen un límite de 50. Los índices de usuario y estado con `createdAt` también permiten combinar ambos filtros mediante fusión de índices.
 - Cuando las reglas permiten la consulta del documento, un resultado inexistente devuelve `null`. Una regla basada en el documento puede rechazar una búsqueda puntual cuando Firestore carece de los campos requeridos para autorizarla. El servicio conserva el código `permission-denied` en ese caso.
 
@@ -32,10 +32,10 @@ Firestore Emulator ejecuta consultas válidas sin exigir que los índices compue
 Desde la carpeta del proyecto, con Firebase CLI y Java instalados, iniciá el emulador configurado para el proyecto demo.
 
 ```bash
-firebase emulators:start --only firestore --project demo-comic-vault
+firebase emulators:start --only auth,firestore --project demo-comic-vault
 ```
 
-Para la versión 1.22.0 del emulador, usá Java 21 y estas opciones si la JVM en español tiene problemas al renderizar errores de reglas. En Git Bash se pueden pasar a la CLI mediante `export JAVA_TOOL_OPTIONS="-Duser.language=en -Duser.country=US"`. También se puede iniciar el JAR en forma directa.
+Para la versión 1.22.0 del emulador, usá Java 21 y estas opciones si la JVM en español tiene problemas al renderizar errores de reglas. En Git Bash se pueden pasar a la CLI mediante `export JAVA_TOOL_OPTIONS="-Duser.language=en -Duser.country=US"`. Para una sesión solo de Firestore también se puede iniciar el JAR en forma directa. La suite completa y la autenticación de la app requieren Auth Emulator.
 
 ```bash
 java -Duser.language=en -Duser.country=US -jar "$FIRESTORE_EMULATOR_JAR" --host 127.0.0.1 --port 8080 --project_id demo-comic-vault --rules firestore.rules

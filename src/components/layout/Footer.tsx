@@ -1,45 +1,51 @@
 import { Link } from 'react-router-dom'
-import Logo from '../common/Logo.tsx'
+import Logo from '../common/Logo'
+import { Container } from '../ui/Layout'
+import { CATEGORY_LABELS } from '../../constants/categories'
+import { catalogUrl } from '../../utils/catalog-query'
 
-function Footer() {
+const linkClass = 'flex min-h-11 items-center text-sm text-vault-secondary hover:text-vault-gold'
+
+export default function Footer() {
   return (
     <footer className="border-t border-vault-border bg-vault-surface">
-      <div className="mx-auto max-w-vault px-6 py-10 lg:px-8">
-        <div className="grid gap-8 sm:grid-cols-2">
+      <Container className="py-10">
+        <div className="grid gap-6 sm:grid-cols-[1.4fr_1fr_1fr]">
           <div>
             <Logo size="sm" />
-
             <p className="mt-4 max-w-sm text-sm leading-relaxed text-vault-secondary">
               Todos los universos. Una sola bóveda. Descubrí tu próxima historia y coleccioná lo
               extraordinario.
             </p>
           </div>
-
           <nav aria-label="Navegación del pie de página">
-            <h2 className="mb-4 text-xl tracking-wide text-vault-gold">Explorá la bóveda</h2>
-
-            <div className="flex flex-col items-start gap-3 text-sm text-vault-secondary">
-              <Link to="/" className="hover:text-vault-gold">
-                Inicio
+            <h2 className="text-2xl tracking-wide text-vault-gold">Explorá la bóveda</h2>
+            <Link to="/" className={linkClass}>
+              Inicio
+            </Link>
+            <Link to="/shop" className={linkClass}>
+              Catálogo
+            </Link>
+            {Object.entries(CATEGORY_LABELS).map(([category, label]) => (
+              <Link key={category} className={linkClass} to={catalogUrl({ category })}>
+                {label}
               </Link>
-
-              <Link to="/shop" className="hover:text-vault-gold">
-                Catálogo
-              </Link>
-
-              <Link to="/cart" className="hover:text-vault-gold">
-                Mi carrito
-              </Link>
-            </div>
+            ))}
+          </nav>
+          <nav aria-label="Cuenta y compra">
+            <h2 className="text-2xl tracking-wide text-vault-gold">Tu cuenta</h2>
+            <Link to="/account" className={linkClass}>
+              Mi cuenta
+            </Link>
+            <Link to="/cart" className={linkClass}>
+              Mi carrito
+            </Link>
           </nav>
         </div>
-
-        <div className="mt-8 border-t border-vault-border pt-6 text-xs text-vault-muted">
+        <p className="mt-8 border-t border-vault-border pt-5 text-xs text-vault-muted">
           © {new Date().getFullYear()} Comic Vault · Argentina. Proyecto académico de e-commerce.
-        </div>
-      </div>
+        </p>
+      </Container>
     </footer>
   )
 }
-
-export default Footer

@@ -14,6 +14,8 @@ const mocks = vi.hoisted(() => {
     initializeApp: vi.fn(() => app),
     getAuth: vi.fn(() => auth),
     getFirestore: vi.fn(() => db),
+    connectFirestoreEmulator: vi.fn(),
+    connectAuthEmulator: vi.fn(),
     GoogleAuthProvider: vi.fn(function MockGoogleAuthProvider() {}),
   }
 })
@@ -26,11 +28,13 @@ vi.mock('firebase/app', () => ({
 
 vi.mock('firebase/auth', () => ({
   getAuth: mocks.getAuth,
+  connectAuthEmulator: mocks.connectAuthEmulator,
   GoogleAuthProvider: mocks.GoogleAuthProvider,
 }))
 
 vi.mock('firebase/firestore', () => ({
   getFirestore: mocks.getFirestore,
+  connectFirestoreEmulator: mocks.connectFirestoreEmulator,
 }))
 
 describe('Firebase configuration', () => {
@@ -39,6 +43,8 @@ describe('Firebase configuration', () => {
     vi.clearAllMocks()
 
     mocks.getApps.mockReturnValue([])
+    vi.stubEnv('MODE', 'production')
+    vi.stubEnv('DEV', false)
 
     vi.stubEnv('VITE_FIREBASE_API_KEY', 'test-api-key')
     vi.stubEnv('VITE_FIREBASE_AUTH_DOMAIN', 'test.firebaseapp.com')
@@ -50,6 +56,30 @@ describe('Firebase configuration', () => {
 
   afterEach(() => {
     vi.unstubAllEnvs()
+  })
+
+  it('uses the isolated demo project and loopback when development opts in', async () => {
+    vi.stubEnv('DEV', true)
+    vi.stubEnv('MODE', 'development')
+    vi.stubEnv('VITE_FIREBASE_USE_EMULATORS', 'true')
+    await import('../../config/firebase')
+    expect(mocks.initializeApp).toHaveBeenCalledWith(
+      expect.objectContaining({ projectId: 'demo-comic-vault' }),
+      'demo-comic-vault',
+    )
+    expect(mocks.connectFirestoreEmulator).toHaveBeenCalledWith(mocks.db, '127.0.0.1', 8080)
+    expect(mocks.connectAuthEmulator).toHaveBeenCalledWith(
+      mocks.auth,
+      'http://127.0.0.1:9099',
+      expect.any(Object),
+    )
+  })
+
+  it('ignores emulator opt-in in the production build', async () => {
+    vi.stubEnv('VITE_FIREBASE_USE_EMULATORS', 'true')
+    await import('../../config/firebase')
+    expect(mocks.connectAuthEmulator).not.toHaveBeenCalled()
+    expect(mocks.connectFirestoreEmulator).not.toHaveBeenCalled()
   })
 
   it('initializes Firebase when no default app exists', async () => {

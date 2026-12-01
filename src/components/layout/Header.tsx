@@ -1,95 +1,175 @@
 import { useState } from 'react'
-import { Menu, ShoppingBag, X } from 'lucide-react'
-import { Link, NavLink } from 'react-router-dom'
-import Logo from '../common/Logo.tsx'
+import { ChevronDown, Menu, Search, ShoppingBag, UserRound, X } from 'lucide-react'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
+import Logo from '../common/Logo'
+import { CATEGORY_LABELS, SUBCATEGORIES_BY_CATEGORY } from '../../constants/categories'
+import { catalogUrl } from '../../utils/catalog-query'
+import { subcategoryLabels } from '../../constants/catalog-labels'
+import { Container } from '../ui/Layout'
 
-const navigation = [
-  { label: 'Inicio', to: '/' },
-  { label: 'Catálogo', to: '/shop' },
-]
+const linkClass = 'inline-flex min-h-11 items-center gap-2 text-sm hover:text-vault-gold'
+const iconClass =
+  'grid size-11 place-items-center rounded-md hover:bg-vault-surface hover:text-vault-gold'
 
-function Header() {
-  const [isMenuOpen, setIsMenuOpen] = useState(false)
-
+function SearchForm({ onNavigate }: { onNavigate?: () => void }) {
+  const navigate = useNavigate()
   return (
-    <header className="border-b border-vault-border bg-vault-background">
-      <div className="bg-vault-surface px-4 py-2 text-center">
-        <p className="text-xs tracking-widest text-vault-gold">
-          TU UNIVERSO GEEK, EN UN SOLO LUGAR
-        </p>
-      </div>
+    <form
+      role="search"
+      aria-label="Buscar productos"
+      className="flex min-w-0 items-center rounded-md border border-vault-border bg-vault-surface"
+      onSubmit={(event) => {
+        event.preventDefault()
+        const value = String(new FormData(event.currentTarget).get('q') ?? '').trim()
+        navigate(value ? catalogUrl({ q: value }) : '/shop')
+        onNavigate?.()
+      }}
+    >
+      <input
+        name="q"
+        type="search"
+        maxLength={200}
+        placeholder="Buscar productos"
+        aria-label="Buscar productos por nombre"
+        className="min-h-11 min-w-0 flex-1 rounded-l-md bg-transparent pl-3 text-sm"
+      />
+      <button className={iconClass} type="submit" aria-label="Buscar">
+        <Search size={18} aria-hidden />
+      </button>
+    </form>
+  )
+}
 
-      <div className="mx-auto flex max-w-vault items-center justify-between gap-4 px-4 py-5 sm:px-6 lg:px-8">
-        <Logo />
-
-        <nav aria-label="Navegación principal" className="hidden items-center gap-8 md:flex">
-          {navigation.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.to === '/'}
-              className={({ isActive }) =>
-                `text-sm font-medium transition-colors duration-normal hover:text-vault-gold ${
-                  isActive ? 'text-vault-gold' : 'text-vault-secondary'
-                }`
-              }
-            >
-              {item.label}
-            </NavLink>
-          ))}
-        </nav>
-
-        <div className="flex items-center gap-4">
+function CategoryMenu({ onNavigate }: { onNavigate: () => void }) {
+  return (
+    <div className="grid gap-5 sm:grid-cols-3">
+      {Object.entries(CATEGORY_LABELS).map(([category, label]) => (
+        <div key={category}>
           <Link
-            to="/cart"
-            aria-label="Ver carrito"
-            className="transition-colors duration-normal hover:text-vault-gold"
+            className="inline-flex min-h-11 items-center font-semibold text-vault-gold"
+            to={catalogUrl({ category })}
+            onClick={onNavigate}
           >
-            <ShoppingBag size={22} aria-hidden="true" />
+            {label}
           </Link>
+          <ul>
+            {Object.entries(SUBCATEGORIES_BY_CATEGORY)
+              .find(([key]) => key === category)?.[1]
+              .map((subcategory) => (
+                <li key={subcategory}>
+                  <Link
+                    onClick={onNavigate}
+                    className={linkClass}
+                    to={catalogUrl({ category, subcategory })}
+                  >
+                    {subcategoryLabels[subcategory]}
+                  </Link>
+                </li>
+              ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  )
+}
 
+function NavigationHeader() {
+  const [menu, setMenu] = useState<'desktop' | 'mobile' | null>(null)
+  const close = () => setMenu(null)
+  return (
+    <header
+      className="relative z-20 border-b border-vault-border bg-vault-background"
+      onKeyDown={(event) => {
+        if (menu && event.key === 'Escape') {
+          document.getElementById(menu + '-menu-toggle')?.focus()
+          close()
+        }
+      }}
+    >
+      <p className="border-b border-vault-border bg-vault-surface px-4 py-2 text-center text-xs font-semibold uppercase tracking-[.16em] text-vault-gold">
+        Tu universo geek, en un solo lugar
+      </p>
+      <Container className="flex items-center justify-between gap-2 py-3 sm:gap-4">
+        <Logo />
+        <nav aria-label="Navegación principal" className="hidden items-center gap-5 md:flex">
+          <NavLink to="/" className={linkClass} end>
+            Inicio
+          </NavLink>
+          <NavLink to="/shop" className={linkClass}>
+            Catálogo
+          </NavLink>
           <button
+            id="desktop-menu-toggle"
             type="button"
-            aria-label={isMenuOpen ? 'Cerrar menú' : 'Abrir menú'}
-            aria-expanded={isMenuOpen}
-            aria-controls="mobile-navigation"
-            onClick={() => setIsMenuOpen((current) => !current)}
-            className="p-1 md:hidden"
+            className={linkClass}
+            onClick={() => setMenu(menu === 'desktop' ? null : 'desktop')}
+            aria-expanded={menu === 'desktop'}
+            aria-controls="desktop-categories"
           >
-            {isMenuOpen ? (
-              <X size={24} aria-hidden="true" />
-            ) : (
-              <Menu size={24} aria-hidden="true" />
-            )}
+            Categorías <ChevronDown size={16} aria-hidden />
+          </button>
+        </nav>
+        <div className="hidden min-w-0 max-w-60 flex-1 lg:block">
+          <SearchForm />
+        </div>
+        <div className="flex shrink-0">
+          <Link className={iconClass} to="/account" aria-label="Mi cuenta">
+            <UserRound size={21} aria-hidden />
+          </Link>
+          <Link className={iconClass} to="/cart" aria-label="Ver carrito">
+            <ShoppingBag size={21} aria-hidden />
+          </Link>
+          <button
+            id="mobile-menu-toggle"
+            type="button"
+            className={iconClass + ' md:hidden'}
+            aria-label={menu === 'mobile' ? 'Cerrar menú' : 'Abrir menú'}
+            aria-expanded={menu === 'mobile'}
+            aria-controls="mobile-navigation"
+            onClick={() => setMenu(menu === 'mobile' ? null : 'mobile')}
+          >
+            {menu === 'mobile' ? <X aria-hidden /> : <Menu aria-hidden />}
           </button>
         </div>
+      </Container>
+      <div className="hidden md:block lg:hidden">
+        <Container className="pb-3">
+          <SearchForm />
+        </Container>
       </div>
-
+      <div
+        id="desktop-categories"
+        hidden={menu !== 'desktop'}
+        className="absolute inset-x-0 top-full border-y border-vault-border bg-vault-surface shadow-xl max-md:!hidden"
+      >
+        <Container className="py-5">
+          <CategoryMenu onNavigate={close} />
+        </Container>
+      </div>
       <nav
         id="mobile-navigation"
         aria-label="Navegación móvil"
-        className={`border-t border-vault-border px-4 py-4 md:hidden ${
-          isMenuOpen ? 'block' : 'hidden'
-        }`}
+        hidden={menu !== 'mobile'}
+        className="border-t border-vault-border md:!hidden"
       >
-        {navigation.map((item) => (
-          <NavLink
-            key={item.to}
-            to={item.to}
-            end={item.to === '/'}
-            onClick={() => setIsMenuOpen(false)}
-            className={({ isActive }) =>
-              `block rounded-md px-3 py-3 text-sm ${
-                isActive ? 'bg-vault-surface text-vault-gold' : 'text-vault-secondary'
-              }`
-            }
-          >
-            {item.label}
-          </NavLink>
-        ))}
+        <Container className="space-y-3 py-4">
+          <SearchForm onNavigate={close} />
+          <div className="flex gap-5">
+            <NavLink to="/" className={linkClass} onClick={close}>
+              Inicio
+            </NavLink>
+            <NavLink to="/shop" className={linkClass} onClick={close}>
+              Catálogo
+            </NavLink>
+          </div>
+          <CategoryMenu onNavigate={close} />
+        </Container>
       </nav>
     </header>
   )
 }
 
-export default Header
+export default function Header() {
+  const location = useLocation()
+  return <NavigationHeader key={location.key} />
+}

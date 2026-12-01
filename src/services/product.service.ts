@@ -1,7 +1,7 @@
 ﻿import {
   collection,
   deleteDoc,
-  getDocs,
+  getDocsFromServer,
   limit,
   orderBy,
   query,
@@ -30,7 +30,7 @@ export const PRODUCT_PAGE_SIZE = 12
 
 export type ProductFilter =
   | { by: 'category'; category: ProductCategory; subcategory?: ProductSubcategory }
-  | { by: 'featured' }
+  | { by: 'featured' | 'recent' }
   | { by: 'character' | 'collection' | 'publisher' | 'prefix'; value: string }
 
 export interface ProductCursor {
@@ -57,6 +57,8 @@ function filters(filter: ProductFilter | undefined): QueryConstraint[] {
     }
     case 'featured':
       return [where('featured', '==', true)]
+    case 'recent':
+      return [orderBy('createdAt', 'desc')]
     case 'character':
       return [where('characterIds', 'array-contains', filter.value)]
     case 'collection':
@@ -96,7 +98,9 @@ export function listProducts(filter?: ProductFilter, cursor?: ProductCursor) {
     if (cursor && cursor.queryKey !== queryKey) throw new DataServiceError('invalid-cursor')
     const constraints = [where('active', '==', true), ...filters(normalizedFilter)]
     if (cursor) constraints.push(startAfter(cursor.snapshot))
-    const snapshot = await getDocs(query(products(), ...constraints, limit(PRODUCT_PAGE_SIZE + 1)))
+    const snapshot = await getDocsFromServer(
+      query(products(), ...constraints, limit(PRODUCT_PAGE_SIZE + 1)),
+    )
     const page = snapshot.docs.slice(0, PRODUCT_PAGE_SIZE)
     const last = page[page.length - 1]
     return {

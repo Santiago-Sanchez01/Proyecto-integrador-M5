@@ -25,7 +25,8 @@ describe('Footer', () => {
       '/shop',
     )
 
-    expect(within(navigation).getByRole('link', { name: 'Mi carrito' })).toHaveAttribute(
+    const accountNavigation = screen.getByRole('navigation', { name: 'Cuenta y compra' })
+    expect(within(accountNavigation).getByRole('link', { name: 'Mi carrito' })).toHaveAttribute(
       'href',
       '/cart',
     )

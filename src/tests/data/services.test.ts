@@ -5,6 +5,7 @@ import {
   collection,
   getDoc,
   getDocs,
+  getDocsFromServer,
   getFirestore,
   limit,
   orderBy,
@@ -42,6 +43,7 @@ vi.mock('firebase/firestore', async (importOriginal) => ({
   ...(await importOriginal<typeof import('firebase/firestore')>()),
   getDoc: vi.fn(),
   getDocs: vi.fn(),
+  getDocsFromServer: vi.fn(),
   setDoc: vi.fn(),
   updateDoc: vi.fn(),
 }))
@@ -78,12 +80,12 @@ describe('Firebase service boundaries', () => {
 
   it('constrains catalog queries to active products with a read-ahead and normalized prefix', async () => {
     const empty = { docs: [], size: 0 } satisfies Pick<QuerySnapshot, 'docs' | 'size'>
-    vi.mocked(getDocs, { partial: true }).mockResolvedValueOnce(empty)
+    vi.mocked(getDocsFromServer, { partial: true }).mockResolvedValueOnce(empty)
     await expect(listProducts({ by: 'prefix', value: '  MÁF ' })).resolves.toEqual({
       products: [],
       nextCursor: null,
     })
-    const actual = vi.mocked(getDocs).mock.calls[0][0]
+    const actual = vi.mocked(getDocsFromServer).mock.calls[0][0]
     expect(
       queryEqual(
         actual,

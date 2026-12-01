@@ -1,0 +1,17 @@
+export const subcategoryLabels: Record<string, string> = {
+  'single-issues': 'Números individuales',
+  'trade-paperbacks': 'Tomos recopilatorios',
+  hardcovers: 'Tapa dura',
+  omnibus: 'Ómnibus',
+  'deluxe-editions': 'Ediciones deluxe',
+  manga: 'Manga',
+  'action-figures': 'Figuras articuladas',
+  statues: 'Estatuas',
+  'funko-pop': 'Funko Pop',
+  'limited-editions': 'Ediciones limitadas',
+  replicas: 'Réplicas',
+  apparel: 'Indumentaria',
+  accessories: 'Accesorios',
+  posters: 'Pósters',
+  home: 'Hogar',
+}

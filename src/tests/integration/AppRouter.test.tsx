@@ -1,8 +1,14 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import App from '../../App'
+import { createMockProduct } from '../fixtures/product.fixture'
+
+vi.mock('../../services/product.service', () => ({
+  listProducts: vi.fn(async () => ({ products: [createMockProduct()], nextCursor: null })),
+  getProduct: vi.fn(async (id: string) => createMockProduct({ id })),
+}))
 
 describe('Application routing', () => {
   beforeEach(() => {
@@ -52,21 +58,17 @@ describe('Application routing', () => {
 
     render(<App />)
 
-    await user.click(
-      screen.getByRole('link', {
-        name: 'Probar detalle de producto',
-      }),
-    )
+    await user.click(await screen.findByRole('link', { name: createMockProduct().name }))
 
     expect(
       await screen.findByRole('heading', {
-        name: 'Detalle del producto',
+        name: createMockProduct().name,
       }),
     ).toBeInTheDocument()
 
-    expect(screen.getByText('Identificador: demo')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Agregar al carrito' })).toBeDisabled()
 
-    expect(window.location.pathname).toBe('/products/demo')
+    expect(window.location.pathname).toBe('/products/' + createMockProduct().id)
   })
 
   it('navigates to the shopping cart', async () => {
@@ -78,14 +80,14 @@ describe('Application routing', () => {
 
     expect(
       await screen.findByRole('heading', {
-        name: 'Tu carrito está vacío',
+        name: 'Mi carrito',
       }),
     ).toBeInTheDocument()
 
     expect(window.location.pathname).toBe('/cart')
   })
 
-  it('returns from the empty cart to the catalog', async () => {
+  it('returns from the pending cart to the catalog', async () => {
     const user = userEvent.setup()
 
     window.history.replaceState(null, '', '/cart')
@@ -94,7 +96,7 @@ describe('Application routing', () => {
 
     await user.click(
       screen.getByRole('link', {
-        name: 'Explorar colección',
+        name: 'Explorar catálogo',
       }),
     )
 

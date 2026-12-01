@@ -1,54 +1,27 @@
-# React + TypeScript + Vite
+﻿# COMIC VAULT
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+E-commerce académico argentino de cómics, coleccionables y merchandising. Proyecto Integrador del Módulo 5.
 
-Currently, two official plugins are available:
+## Desarrollo local
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+Usá Node.js 24 y npm 11. Instalá con `npm ci`. Copiá `.env.example` a `.env.local` y completá los valores públicos de la app web de Firebase. Ejecutá `npm run dev` para abrir Vite.
 
-## Expanding the ESLint configuration
+La capa Firestore separa los tipos de dominio, la validación de documentos y los servicios de productos, perfiles, carritos y órdenes. Consultá el [modelo, las reglas y las instrucciones de seed](docs/firestore-data-layer.md) y el [registro de implementación](docs/ai-development-log.md).
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+## Verificación local
 
-```js
-export default tseslint.config({
-  extends: [
-    // Remove ...tseslint.configs.recommended and replace with this
-    ...tseslint.configs.recommendedTypeChecked,
-    // Alternatively, use this for stricter rules
-    ...tseslint.configs.strictTypeChecked,
-    // Optionally, add this for stylistic rules
-    ...tseslint.configs.stylisticTypeChecked,
-  ],
-  languageOptions: {
-    // other options...
-    parserOptions: {
-      project: ['./tsconfig.node.json', './tsconfig.app.json'],
-      tsconfigRootDir: import.meta.dirname,
-    },
-  },
-})
+```bash
+npm run format
+npm run format:check
+npm run typecheck
+npm run lint
+npm test
+npm run test:coverage
+npm run build
+npm audit
+npm install-scripts ls
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+Con Firestore Emulator iniciado para `demo-comic-vault`, ejecutá `npm run test:emulator` y `npm run seed:catalog`. Corré la suite del emulador de manera independiente de las pruebas unitarias.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default tseslint.config({
-  plugins: {
-    // Add the react-x and react-dom plugins
-    'react-x': reactX,
-    'react-dom': reactDom,
-  },
-  rules: {
-    // other rules...
-    // Enable its recommended typescript rules
-    ...reactX.configs['recommended-typescript'].rules,
-    ...reactDom.configs.recommended.rules,
-  },
-})
-```
+La documentación incluye el [procedimiento de aprovisionamiento administrativo](docs/admin-provisioning.md) y el [plan del próximo milestone](docs/next-milestone.md).

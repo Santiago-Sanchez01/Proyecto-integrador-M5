@@ -45,3 +45,25 @@ El pedido fue implementar Design System, layout adaptable y Home Premium, catál
 - Authentication y Firestore Emulator aprobaron siete casos. El seed posterior devolvió cero creados y 30 omitidos. Se verificaron registro, perfil idempotente, edición, recuperación de contraseña con el código local, ingreso con la contraseña nueva y cierre de sesión.
 - En Chrome, a 390, 768 y 1440 px, se revisaron Home, catálogo, detalle y acceso. Se verificaron 12 + 12 productos con cursores, prefijo, zoom, registro, actualización y persistencia del perfil, cierre de sesión y popup de Google con una cuenta simulada. El build local redirigió rutas SPA y dejó fuera el playground. Con las solicitudes a Firebase remoto bloqueadas, el catálogo mostró un error con reintento.
 - Los índices compuestos y Google con credenciales reales quedan para staging. Vite informa que el chunk inicial supera 500 kB minificados. Las capturas se guardaron fuera del repositorio. No se hicieron commits, push, despliegues ni escrituras en producción.
+
+## Production Integration y Milestone 06 · 2 de diciembre de 2026
+
+El pedido combinó diagnóstico remoto de solo lectura, preparación del despliegue y seed, carrito completo y evaluación de rendimiento. La referencia inicial fue `94478c7`, con `main` y `origin/main` alineados. El Project Owner eligió mantener producción sin cambios después de recibir el lote consolidado.
+
+- Vercel CLI y API confirmaron el proyecto principal, rama, SHA, alias y los seis nombres de configuración Firebase. También detectaron el proyecto duplicado. La inspección pública del dominio alternativo devolvió HTTP 200, fuera del scope visible de Vercel. Chrome reprodujo el error de catálogo y confirmó el proyecto Firebase del build.
+- Firestore remoto devolvió HTTP 403 `PERMISSION_DENIED` y tenía una release que deniega todas las operaciones. Las APIs de lectura devolvieron cero documentos en `products` y cero índices compuestos. Email/Password y Google estaban habilitados y faltaba el alias actual en los dominios autorizados.
+- Se preparó un seed remoto separado con validación local y altas atómicas con precondición de inexistencia. La simulación offline validó 30 IDs. El plan de producción, los comandos y la recuperación se documentaron sin aplicar cambios.
+- Se implementaron el reducer, la persistencia y el merge por UID, manejo de reintentos y guardado de invitado. Un caso de emulador mostró que agrupar IDs activos e inactivos puede denegar la consulta. Se optó por lecturas puntuales y comprobación del catálogo activo solo ante una denegación ambigua. Una falla global conserva el snapshot y oculta los precios sin verificar. Se mantuvo el límite de cuatro líneas y el modelo de Firestore.
+- Chrome verificó detalle, drawer, cantidades, confirmación, recarga, carrito vacío y tamaños de 390, 768 y 1440 px. En otro recorrido con Auth Emulator se confirmó el merge invitado, restauración de la cuenta y aislamiento al cerrar sesión. También se verificó el build local con Firebase remoto bloqueado.
+- El build base midió 976,54 kB de JavaScript inicial y 262,72 kB gzip. La entrada final mide 242,85 kB y 80,77 kB gzip, con el SDK separado de 734,99 kB y 184,71 kB gzip. El total inicial es 977,84 kB y 265,48 kB gzip. La mejora es de carga diferida de rutas y caché separada. La transferencia fría aumentó y Vite conserva el aviso de tamaño.
+- El emulador aprobó 8 casos. El seed local devolvió cero creados y 30 omitidos. Formato, TypeScript, lint, build y diff de Git aprobaron. La auditoría informó cero vulnerabilidades y cero scripts de instalación sin revisar. No hubo dependencias nuevas.
+- La suite unitaria final y la ejecución con cobertura aprobaron 423 casos en 31 archivos. Cobertura unitaria de 81,08 % de líneas, 74,48 % de ramas, 78,27 % de sentencias y 78,20 % de funciones. El reducer alcanzó 100 % de líneas y 88,57 % de ramas. Las pruebas reales del emulador se reportan por separado.
+
+## Release v0.3 · 2 de diciembre de 2026
+
+El Project Owner autorizó publicar el Milestone 06 y la configuración de Firebase vinculada al dominio oficial. La inspección previa confirmó el commit remoto `94478c7`, el proyecto Firebase `comic-vault-ecomerce`, la release anterior y cero índices compuestos. Se guardó la configuración anterior para recuperación antes de modificar el dominio autorizado.
+
+- Auth confirmó `proyecto-integrador-m5.vercel.app` en su lista. Email/Password y Google ya estaban habilitados.
+- Ocho pruebas de emulador y 423 pruebas de Vitest aprobaron. Firebase CLI compiló y publicó las reglas revisadas y solicitó los seis índices compuestos.
+- Dry-run remoto con 30 altas planificadas y 0 existentes. Seed aplicado con 30 altas y 0 omitidos. Verificación posterior con 30 existentes y ninguna alta pendiente. Los seis índices aparecían en construcción en el primer control después del seed.
+- Las operaciones autorizadas excluyeron cuentas de prueba, administradores y cambios en el dominio alternativo.

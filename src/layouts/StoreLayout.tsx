@@ -3,6 +3,7 @@ import { Outlet, useLocation } from 'react-router-dom'
 import Header from '../components/layout/Header'
 import Footer from '../components/layout/Footer'
 import { Container } from '../components/ui/Layout'
+import CartOverlay from '../components/cart/CartOverlay'
 
 export default function StoreLayout() {
   const { pathname, hash } = useLocation()
@@ -38,6 +39,7 @@ export default function StoreLayout() {
         </Suspense>
       </main>
       <Footer />
+      <CartOverlay />
     </div>
   )
 }

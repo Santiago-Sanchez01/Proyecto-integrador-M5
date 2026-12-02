@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ChevronDown, Menu, Search, ShoppingBag, UserRound, X } from 'lucide-react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import Logo from '../common/Logo'
+import { useCart } from '../../contexts/cart-context'
 import { CATEGORY_LABELS, SUBCATEGORIES_BY_CATEGORY } from '../../constants/categories'
 import { catalogUrl } from '../../utils/catalog-query'
 import { subcategoryLabels } from '../../constants/catalog-labels'
@@ -74,6 +75,7 @@ function CategoryMenu({ onNavigate }: { onNavigate: () => void }) {
 }
 
 function NavigationHeader() {
+  const cart = useCart()
   const [menu, setMenu] = useState<'desktop' | 'mobile' | null>(null)
   const close = () => setMenu(null)
   return (
@@ -116,9 +118,24 @@ function NavigationHeader() {
           <Link className={iconClass} to="/account" aria-label="Mi cuenta">
             <UserRound size={21} aria-hidden />
           </Link>
-          <Link className={iconClass} to="/cart" aria-label="Ver carrito">
+          <button
+            type="button"
+            className={iconClass + ' relative'}
+            onClick={cart.openDrawer}
+            aria-haspopup="dialog"
+            aria-expanded={cart.drawerOpen}
+            aria-label={`Ver carrito (${cart.summary.totalItems} ${cart.summary.totalItems === 1 ? 'unidad' : 'unidades'})`}
+          >
             <ShoppingBag size={21} aria-hidden />
-          </Link>
+            {cart.summary.totalItems > 0 && (
+              <span
+                aria-hidden
+                className="absolute right-0 top-0 min-w-5 rounded-full bg-vault-gold px-1 text-xs font-bold text-vault-background"
+              >
+                {cart.summary.totalItems}
+              </span>
+            )}
+          </button>
           <button
             id="mobile-menu-toggle"
             type="button"

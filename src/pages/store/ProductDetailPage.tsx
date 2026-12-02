@@ -1,4 +1,6 @@
 import { useRef, useState } from 'react'
+import { useCart } from '../../contexts/cart-context'
+import { MAX_CART_QUANTITY } from '../../constants/cart'
 import { useParams } from 'react-router-dom'
 import { ZoomIn } from 'lucide-react'
 import { getProduct, listProducts } from '../../services/product.service'
@@ -138,6 +140,11 @@ function Related({ category, productId }: { category: ProductCategory; productId
 }
 
 function Details({ product }: { product: Product }) {
+  const cart = useCart()
+  const [requested, setRequested] = useState(1)
+  const inCart = cart.items.find(({ productId }) => productId === product.id)?.quantity ?? 0
+  const remaining = Math.max(0, Math.min(product.stock, MAX_CART_QUANTITY) - inCart)
+  const quantity = Math.min(requested, Math.max(1, remaining))
   const specs = specifications(product).filter(([, value]) =>
     typeof value === 'string' ? value.length > 0 : typeof value === 'number',
   )
@@ -170,10 +177,15 @@ function Details({ product }: { product: Product }) {
           <p className="whitespace-pre-line break-words text-vault-secondary">
             {product.description}
           </p>
-          {product.stock > 0 && (
+          {inCart > 0 && <p className="text-sm text-vault-secondary">En tu carrito: {inCart}</p>}
+          {remaining > 0 && (
             <div className="max-w-40">
-              <Select label="Cantidad" defaultValue="1">
-                {Array.from({ length: Math.min(product.stock, 99) }, (_, index) => (
+              <Select
+                label="Cantidad"
+                value={quantity}
+                onChange={(event) => setRequested(Number(event.target.value))}
+              >
+                {Array.from({ length: remaining }, (_, index) => (
                   <option key={index} value={index + 1}>
                     {index + 1}
                   </option>
@@ -195,11 +207,19 @@ function Details({ product }: { product: Product }) {
             </section>
           )}
           <div className="sticky bottom-0 z-10 space-y-1 border-t border-vault-border bg-vault-background py-3 md:static">
-            <Button disabled className="w-full">
-              {product.stock ? 'Agregar al carrito' : 'Producto agotado'}
+            <Button
+              disabled={!remaining || !cart.canEdit}
+              className="w-full"
+              onClick={() => cart.addItem(product, quantity)}
+            >
+              {product.stock
+                ? remaining
+                  ? 'Agregar al carrito'
+                  : 'Stock en carrito'
+                : 'Producto agotado'}
             </Button>
             <p className="text-center text-sm text-vault-secondary">
-              La compra todavía no está habilitada.
+              Agregar al carrito no reserva stock.
             </p>
           </div>
         </div>

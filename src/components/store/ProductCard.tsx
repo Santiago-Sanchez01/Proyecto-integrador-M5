@@ -3,6 +3,7 @@ import { CATEGORY_LABELS } from '../../constants/categories'
 import { formatPrice } from '../../utils/money.utils'
 import type { Product } from '../../types'
 import { Badge } from '../ui/Controls'
+import AddToCartButton from '../cart/AddToCartButton'
 
 export const PLACEHOLDER_IMAGE = '/images/catalog-placeholder.svg'
 
@@ -71,6 +72,9 @@ export default function ProductCard({ product }: { product: Product }) {
         </p>
         <p className="pt-1 font-semibold">{formatPrice(product.priceInCents)}</p>
         {product.stock > 0 && <p className="text-xs text-vault-secondary">Disponible</p>}
+        <div className="relative z-10">
+          <AddToCartButton product={product} />
+        </div>
       </div>
     </article>
   )

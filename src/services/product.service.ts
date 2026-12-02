@@ -1,6 +1,7 @@
 ﻿import {
   collection,
   deleteDoc,
+  getDocFromServer,
   getDocsFromServer,
   limit,
   orderBy,
@@ -13,6 +14,7 @@
   where,
 } from 'firebase/firestore'
 import type { QueryConstraint, QueryDocumentSnapshot } from 'firebase/firestore'
+import { FirebaseError } from 'firebase/app'
 import { db } from '../config/firebase'
 import { SUBCATEGORIES_BY_CATEGORY } from '../constants/categories'
 import { productDocument, readProduct } from '../data/documents'
@@ -42,6 +44,28 @@ const products = () => collection(db, 'products')
 
 export const getProduct = (id: string) =>
   runDataOperation(() => readOne(products(), id, readProduct))
+
+export function getActiveProductsByIds(ids: readonly string[]) {
+  return runDataOperation(async () => {
+    const collectionRef = products()
+    const reads = await Promise.all(
+      [...new Set(ids)].map(async (id) => {
+        try {
+          const snapshot = await getDocFromServer(documentRef(collectionRef, id))
+          return { product: snapshot.exists() ? decodeSnapshot(snapshot, readProduct) : null }
+        } catch (error) {
+          if (!(error instanceof FirebaseError) || error.code !== 'permission-denied') throw error
+          return { product: null, denied: true }
+        }
+      }),
+    )
+    // Preserve the cart if the catalog itself is inaccessible.
+    if (reads.some((entry) => entry.denied)) {
+      await getDocsFromServer(query(collectionRef, where('active', '==', true), limit(1)))
+    }
+    return reads.flatMap(({ product }) => (product?.active ? [product] : []))
+  })
+}
 
 function filters(filter: ProductFilter | undefined): QueryConstraint[] {
   if (!filter) return []

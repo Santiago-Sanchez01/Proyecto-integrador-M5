@@ -1,4 +1,5 @@
 ﻿import { Timestamp } from 'firebase/firestore'
+import { MAX_CART_LINES, MAX_CART_QUANTITY } from '../constants/cart'
 import {
   COMIC_SUBCATEGORIES,
   COLLECTIBLE_SUBCATEGORIES,
@@ -170,7 +171,7 @@ function itemSnapshot(value: RecordValue) {
     (value.image === null || image(value.image)) &&
     value.currency === 'ARS' &&
     boundedInt(value.unitPriceInCents, 1000000000) &&
-    boundedInt(value.quantity, 99, 1)
+    boundedInt(value.quantity, MAX_CART_QUANTITY, 1)
   )
 }
 
@@ -180,7 +181,8 @@ function cartItem(value: unknown): value is CartItem {
 
 export function validateCartItems(value: unknown): value is CartItem[] {
   return (
-    list(value, cartItem, 4) && new Set(value.map((item) => item.productId)).size === value.length
+    list(value, cartItem, MAX_CART_LINES) &&
+    new Set(value.map((item) => item.productId)).size === value.length
   )
 }
 

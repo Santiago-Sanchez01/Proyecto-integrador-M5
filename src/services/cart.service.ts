@@ -55,11 +55,14 @@ export function updateCart(uid: string, update: (items: CartItem[]) => CartItem[
   return runDataOperation(async () => {
     requireUser(uid)
     const reference = documentRef(carts(), uid)
-    await runTransaction(db, async (transaction) => {
+    return runTransaction(db, async (transaction) => {
       const snapshot = await transaction.get(reference)
       const items = snapshot.exists() ? decodeSnapshot(snapshot, readCart).items : []
       // Firestore may retry this callback. The caller's update must be pure.
-      transaction.set(reference, cartFields(uid, update(items)))
+      const next = update(items)
+      requireUser(uid)
+      if (next !== items) transaction.set(reference, cartFields(uid, next))
+      return next
     })
   })
 }

@@ -17,7 +17,7 @@ import {
 import { createSeedCatalog } from '../../data/catalog'
 import { productDocument, readProduct } from '../../data/documents'
 import { seedCatalog } from '../../data/seed'
-import { listProducts } from '../../services/product.service'
+import { getActiveProductsByIds, listProducts } from '../../services/product.service'
 
 vi.mock('../../config/firebase', () => ({
   get db() {
@@ -104,6 +104,9 @@ describe('Firestore rules and persistence against the local emulator', () => {
       createdAt: expect.any(Date),
     })
     const firstPage = await listProducts()
+    await expect(
+      getActiveProductsByIds([seedProduct.id, 'rules-inactive', 'missing-product']),
+    ).resolves.toEqual([expect.objectContaining({ id: seedProduct.id })])
     expect(firstPage.products).toHaveLength(12)
     expect(firstPage.nextCursor).not.toBeNull()
     const secondPage = await listProducts(undefined, firstPage.nextCursor ?? undefined)

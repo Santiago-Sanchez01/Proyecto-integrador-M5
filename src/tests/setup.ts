@@ -2,7 +2,18 @@ import '@testing-library/jest-dom/vitest'
 
 import { cleanup } from '@testing-library/react'
 import { afterEach } from 'vitest'
+import { CART_STORAGE_KEY } from '../constants/cart'
+
+if (typeof HTMLDialogElement !== 'undefined' && !HTMLDialogElement.prototype.showModal) {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true
+  }
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false
+  }
+}
 
 afterEach(() => {
   cleanup()
+  if (typeof localStorage !== 'undefined') localStorage.removeItem(CART_STORAGE_KEY)
 })

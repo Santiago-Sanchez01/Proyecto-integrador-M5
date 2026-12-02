@@ -34,10 +34,13 @@ describe('Header', () => {
     )
   })
 
-  it('renders a link to the shopping cart', () => {
+  it('renders an accessible cart dialog trigger with the unit count', () => {
     renderWithProviders(<Header />)
 
-    expect(screen.getByRole('link', { name: 'Ver carrito' })).toHaveAttribute('href', '/cart')
+    expect(screen.getByRole('button', { name: 'Ver carrito (0 unidades)' })).toHaveAttribute(
+      'aria-haspopup',
+      'dialog',
+    )
   })
 
   it('marks the current route as active', () => {

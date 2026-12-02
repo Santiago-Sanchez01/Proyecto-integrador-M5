@@ -26,7 +26,7 @@ describe('ProductDetailPage', () => {
     renderProductDetail(product.id)
     expect(await screen.findByRole('heading', { name: product.name, level: 1 })).toBeInTheDocument()
     expect(screen.getByText(product.specifications.publisher)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Agregar al carrito' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Agregar al carrito' })).toBeEnabled()
   })
   it.each(['demo', 'batman-001', 'berserk-001'])(
     'queries the dynamic identifier %s',

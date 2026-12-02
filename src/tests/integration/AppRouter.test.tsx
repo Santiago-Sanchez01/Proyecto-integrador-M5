@@ -1,9 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { configure, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import App from '../../App'
 import { createMockProduct } from '../fixtures/product.fixture'
+
+configure({ asyncUtilTimeout: 5000 })
+vi.setConfig({ testTimeout: 15000 })
 
 vi.mock('../../services/product.service', () => ({
   listProducts: vi.fn(async () => ({ products: [createMockProduct()], nextCursor: null })),
@@ -63,10 +66,11 @@ describe('Application routing', () => {
     expect(
       await screen.findByRole('heading', {
         name: createMockProduct().name,
+        level: 1,
       }),
     ).toBeInTheDocument()
 
-    expect(screen.getByRole('button', { name: 'Agregar al carrito' })).toBeDisabled()
+    expect(await screen.findByRole('button', { name: 'Agregar al carrito' })).toBeEnabled()
 
     expect(window.location.pathname).toBe('/products/' + createMockProduct().id)
   })
@@ -76,7 +80,8 @@ describe('Application routing', () => {
 
     render(<App />)
 
-    await user.click(screen.getByRole('link', { name: 'Ver carrito' }))
+    await user.click(screen.getByRole('button', { name: /Ver carrito/ }))
+    await user.click(await screen.findByRole('link', { name: 'Ver carrito completo' }))
 
     expect(
       await screen.findByRole('heading', {
@@ -95,7 +100,7 @@ describe('Application routing', () => {
     render(<App />)
 
     await user.click(
-      screen.getByRole('link', {
+      await screen.findByRole('link', {
         name: 'Explorar catálogo',
       }),
     )

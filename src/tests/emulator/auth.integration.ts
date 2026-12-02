@@ -2,6 +2,10 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { deleteApp } from 'firebase/app'
 import { confirmPasswordReset } from 'firebase/auth'
 import { app, auth } from '../../config/firebase'
+import { getCart, updateCart } from '../../services/cart.service'
+import { createSeedCatalog } from '../../data/catalog'
+import { createCartItem } from '../../utils/cart.utils'
+import { mergeCarts } from '../../utils/cart-sync'
 import { authService } from '../../services/auth.service'
 import {
   createCustomerProfile,
@@ -12,6 +16,23 @@ import {
 afterAll(() => deleteApp(app))
 
 describe('Authentication and Firestore profile in the Firebase emulators', () => {
+  it('persists an idempotent cart transaction across logins and rejects access for a different user', async () => {
+    const email = 'cart-' + crypto.randomUUID() + '@example.test'
+    const password = 'emulator-cart-password'
+    await authService.register({ email, password, displayName: 'Carrito' })
+    const uid = authService.current()?.uid
+    if (!uid) throw new Error('Missing emulator user')
+    const guest = [createCartItem(createSeedCatalog()[0], 2)]
+    await updateCart(uid, (items) => mergeCarts(items, guest))
+    await updateCart(uid, (items) => mergeCarts(items, guest))
+    await authService.logout()
+    await authService.login({ email, password })
+    expect((await getCart(uid))?.items).toEqual(guest)
+    await authService.logout()
+    await authService.register({ email: 'other-' + email, password, displayName: 'Otra cuenta' })
+    await expect(getCart(uid)).rejects.toMatchObject({ code: 'permission-denied' })
+    await authService.logout()
+  })
   it('registers, provisions a profile idempotently, resets the password and logs in again', async () => {
     expect(app.options.projectId).toBe('demo-comic-vault')
     expect(auth.emulatorConfig?.host).toBe('127.0.0.1')

@@ -1,18 +1,17 @@
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import AppProviders from '../contexts/AppProviders'
-import ProductsProvider from '../contexts/ProductsProvider'
 import StoreLayout from '../layouts/StoreLayout'
 import HomePage from '../pages/store/HomePage'
-import ShopPage from '../pages/store/ShopPage'
-import ProductDetailPage from '../pages/store/ProductDetailPage'
-import CartPage from '../pages/store/CartPage'
 import NotFoundPage from '../pages/store/NotFoundPage'
 import PendingPage from '../pages/store/PendingPage'
 import { AdminRoute, GuestRoute, ProtectedRoute } from './AuthRoutes'
 
 const AuthPage = lazy(() => import('../pages/auth/AuthPage'))
 const AccountPage = lazy(() => import('../pages/auth/AccountPage'))
+const ShopPage = lazy(() => import('../pages/store/ShopRoute'))
+const ProductDetailPage = lazy(() => import('../pages/store/ProductDetailPage'))
+const CartPage = lazy(() => import('../pages/store/CartPage'))
 const PlaygroundPage = import.meta.env.DEV ? lazy(() => import('../pages/PlaygroundPage')) : null
 
 export default function AppRouter() {
@@ -22,14 +21,7 @@ export default function AppRouter() {
         <Routes>
           <Route element={<StoreLayout />}>
             <Route index element={<HomePage />} />
-            <Route
-              path="shop"
-              element={
-                <ProductsProvider>
-                  <ShopPage />
-                </ProductsProvider>
-              }
-            />
+            <Route path="shop" element={<ShopPage />} />
             <Route path="products/:id" element={<ProductDetailPage />} />
             <Route path="cart" element={<CartPage />} />
             <Route element={<GuestRoute />}>

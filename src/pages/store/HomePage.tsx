@@ -66,7 +66,7 @@ export default function HomePage() {
   return (
     <>
       <section className="vault-hero relative isolate overflow-hidden border-b border-vault-border">
-        <Container className="relative z-10 grid min-h-[33rem] items-center gap-6 py-16 md:grid-cols-[1.1fr_.9fr] lg:min-h-[37rem]">
+        <Container className="relative z-10 grid items-center gap-5 py-10 sm:py-16 md:min-h-[33rem] md:grid-cols-[1.1fr_.9fr] lg:min-h-[37rem]">
           <div>
             <p className="mb-5 flex items-center gap-3 text-xs font-bold uppercase tracking-[.27em] text-vault-gold">
               <span className="h-px w-7 bg-vault-gold" aria-hidden /> Cultura del coleccionismo
@@ -91,7 +91,7 @@ export default function HomePage() {
           </div>
           <div
             aria-hidden
-            className="vault-hero-art relative mx-auto grid aspect-square w-full max-w-[23rem] place-items-center md:max-w-[30rem]"
+            className="vault-hero-art relative mx-auto grid aspect-square w-full max-w-[17rem] place-items-center sm:max-w-[23rem] md:max-w-[30rem]"
           >
             <div className="absolute inset-[4%] rounded-full border border-vault-gold/25" />
             <div className="absolute inset-[12%] rounded-full border border-vault-gold/20" />

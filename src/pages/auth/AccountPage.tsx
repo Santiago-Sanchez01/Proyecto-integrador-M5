@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useAuth } from '../../contexts/auth-context'
 import { Badge, Button, ButtonLink, Input } from '../../components/ui/Controls'
 import { Breadcrumbs, Container } from '../../components/ui/Layout'
+import EmailVerification from './EmailVerification'
 
 export default function AccountPage() {
   const auth = useAuth()
@@ -34,6 +35,7 @@ export default function AccountPage() {
           </Badge>
         </div>
         <p className="mb-6 break-all text-vault-secondary">{user.email}</p>
+        <EmailVerification key={user.uid} uid={user.uid} />
         <form
           className="space-y-4"
           aria-busy={busy}

@@ -179,7 +179,10 @@ export async function transitionOrder(
     transaction.update(reference, {
       status,
       updatedAt: now,
-      statusHistory: [...history, { status, changedAt: now, changedBy: actor.uid }],
+      statusHistory: [
+        ...history,
+        { previousStatus: previous, status, changedAt: now, changedBy: actor.uid },
+      ],
     })
   })
 }

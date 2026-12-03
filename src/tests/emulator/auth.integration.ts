@@ -1,12 +1,17 @@
 import { afterAll, describe, expect, it } from 'vitest'
 import { deleteApp } from 'firebase/app'
-import { confirmPasswordReset } from 'firebase/auth'
+import { applyActionCode, confirmPasswordReset } from 'firebase/auth'
 import { app, auth } from '../../config/firebase'
 import { getCart, updateCart } from '../../services/cart.service'
 import { createSeedCatalog } from '../../data/catalog'
 import { createCartItem } from '../../utils/cart.utils'
 import { mergeCarts } from '../../utils/cart-sync'
 import { authService } from '../../services/auth.service'
+import {
+  currentEmailVerified,
+  refreshEmailVerification,
+  requestEmailVerification,
+} from '../../services/email-verification.service'
 import {
   createCustomerProfile,
   getUserProfile,
@@ -16,6 +21,58 @@ import {
 afterAll(() => deleteApp(app))
 
 describe('Authentication and Firestore profile in the Firebase emulators', () => {
+  it('sends a verification link only for the signed-in UID and reloads its verified status', async () => {
+    const email = 'verify-' + crypto.randomUUID() + '@example.test'
+    await authService.register({
+      email,
+      password: 'emulator-verify-password',
+      displayName: 'Verificación',
+    })
+    const uid = authService.current()?.uid
+    if (!uid) throw new Error('Missing emulator user')
+    try {
+      expect(currentEmailVerified(uid)).toBe(false)
+      await expect(requestEmailVerification('other-uid')).rejects.toMatchObject({
+        code: 'auth/user-token-expired',
+      })
+      await expect(requestEmailVerification(uid)).resolves.toBe('sent')
+      await expect(refreshEmailVerification(uid)).resolves.toBe(false)
+
+      const response = await fetch(
+        'http://127.0.0.1:9099/emulator/v1/projects/demo-comic-vault/oobCodes',
+      )
+      expect(response.ok).toBe(true)
+      const data: unknown = await response.json()
+      if (
+        typeof data !== 'object' ||
+        !data ||
+        !('oobCodes' in data) ||
+        !Array.isArray(data.oobCodes)
+      )
+        throw new Error('Unexpected OOB response')
+      const entry: unknown = data.oobCodes.find(
+        (item: unknown) =>
+          typeof item === 'object' && item !== null && 'email' in item && item.email === email,
+      )
+      if (
+        typeof entry !== 'object' ||
+        !entry ||
+        !('oobCode' in entry) ||
+        typeof entry.oobCode !== 'string'
+      )
+        throw new Error('Missing verification code')
+      await applyActionCode(auth, entry.oobCode)
+      await expect(refreshEmailVerification(uid)).resolves.toBe(true)
+      expect(currentEmailVerified(uid)).toBe(true)
+      await expect(requestEmailVerification(uid)).resolves.toBe('verified')
+      const verifiedUser = authService.current()
+      if (!verifiedUser) throw new Error('Missing verified emulator user')
+      expect((await verifiedUser.getIdTokenResult(true)).claims.admin).toBeUndefined()
+    } finally {
+      await authService.logout()
+    }
+  })
+
   it('persists an idempotent cart transaction across logins and rejects access for a different user', async () => {
     const email = 'cart-' + crypto.randomUUID() + '@example.test'
     const password = 'emulator-cart-password'

@@ -11,7 +11,7 @@ const failure = (status: number, code: string, details?: unknown, extra?: Record
     { status, headers: { ...headers, ...extra } },
   )
 
-async function readBody(request: Request): Promise<unknown> {
+export async function readBody(request: Request): Promise<unknown> {
   if (!request.body || Number(request.headers.get('content-length')) > MAX_ORDER_BODY_BYTES) {
     throw new OrderError(413, 'body-too-large')
   }

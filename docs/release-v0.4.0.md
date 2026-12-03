@@ -1,6 +1,13 @@
 # Publicación v0.4.0
 
-Candidato local para el Milestone 07. Destino: `Santiago-Sanchez01/Proyecto-integrador-M5`, rama `main`, Firebase `comic-vault-ecomerce` (proyecto `276013435510`) y Vercel `santiago-sanchez01/proyecto-integrador-m5` (`prj_I8DzERErPWdPxMYcP2i9T4roK1bO`). La URL oficial es https://proyecto-integrador-m5.vercel.app/.
+Publicado el 3 de diciembre de 2026. Destino: `Santiago-Sanchez01/Proyecto-integrador-M5`, rama `main`, Firebase `comic-vault-ecomerce` (proyecto `276013435510`) y Vercel `santiago-sanchez01/proyecto-integrador-m5` (`prj_I8DzERErPWdPxMYcP2i9T4roK1bO`). La URL oficial es https://proyecto-integrador-m5.vercel.app/.
+
+## Resultado de publicación
+
+- Cuenta `comic-vault-checkout` creada con un único binding al rol personalizado de los cinco permisos indicados abajo. El proyecto es independiente de una organización. Se verificaron la definición del rol y su asignación. Las tres variables de Firebase Admin figuran como sensibles y exclusivas de Production. La clave se transfirió en memoria sin escribir un archivo de credenciales. La comprobación adicional mediante un token de servicio no terminó y el smoke autenticado sigue pendiente.
+- Las reglas activas corresponden a `25d05385-0e32-4b4b-ac62-be8f5686f79b`. Se publicaron antes del push. Los índices y los documentos de inventario se conservaron.
+- Commits publicados: `a23fd81`, `7bbfa30`, `01a8041`, `e353a81` y `529ddc1`. Los dos últimos corrigen imports ESM y habilitan `require(esm)` en el runtime Node de Vercel. El deployment activo es `dpl_8Cnp7x6t5j3xj2gzFWdcrFPFoibR`, asociado a `529ddc1`.
+- El smoke sin compra devuelve HTTP 405 para GET del handler y 401 para POST sin token y con token inválido. El SKU de referencia conserva 17 unidades. El Project Owner pospuso la compra hasta que la cancelación administrativa esté publicada, auditada y autorizada.
 
 ## Estado previo
 
@@ -26,7 +33,7 @@ Cuenta propuesta: `comic-vault-checkout@comic-vault-ecomerce.iam.gserviceaccount
 
 El binding se limita al proyecto y a esta cuenta. Los permisos de datos pueden operar sobre los documentos del proyecto fuera de las reglas de cliente. Las colecciones y operaciones permitidas en cada solicitud quedan acotadas por el endpoint. El rol carece de permisos de borrado, despliegue de reglas, edición de Auth y permisos de IAM. [Permisos de Firestore por operación](https://docs.cloud.google.com/firestore/native/docs/security/iam) · [Permisos de Identity Platform](https://docs.cloud.google.com/identity-platform/docs/access-control)
 
-## Operaciones del lote que requiere aprobación
+## Procedimiento del lote aprobado
 
 1. Crear la cuenta y el rol, y asignarlo a esa cuenta. Si al ejecutar la operación IAM exige una API que figura deshabilitada, limitarse a `iam.googleapis.com` cuando pueda habilitarse sin facturación ni cambio de plan. Cualquier otra dependencia se vuelve a evaluar.
 2. En Google Cloud Console → IAM y administración → Cuentas de servicio → `comic-vault-checkout` → Claves, crear una clave JSON. Usar una ubicación protegida fuera del workspace. En Vercel → proyecto indicado → Settings → Environment Variables, cargar únicamente en **Production** `FIREBASE_ADMIN_PROJECT_ID`, `FIREBASE_ADMIN_CLIENT_EMAIL` y `FIREBASE_ADMIN_PRIVATE_KEY`. Marcar la clave como sensible. Verificar disponibilidad de `VERCEL_ENV=production` y retirar la copia temporal de forma segura. El Project Owner puede realizar este paso si se requiere intervención manual. Compartir solo la confirmación de que las variables quedaron configuradas.

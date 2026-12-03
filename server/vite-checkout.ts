@@ -1,4 +1,13 @@
 import type { Plugin } from 'vite'
+import { IMAGE_LIMIT } from '../src/utils/catalog-image'
+
+const apiModules: Record<string, string> = {
+  '/api/orders': '/api/orders.ts',
+  '/api/admin/order-status': '/api/admin/order-status.ts',
+  '/api/admin/products': '/api/admin/products.ts',
+  '/api/admin/uploads/presign': '/api/admin/uploads/presign.ts',
+  '/api/admin/uploads/finalize': '/api/admin/uploads/finalize.ts',
+}
 
 export function demoCheckout(): Plugin {
   return {
@@ -9,17 +18,18 @@ export function demoCheckout(): Plugin {
       process.env.FIREBASE_AUTH_EMULATOR_HOST = '127.0.0.1:9099'
       process.env.FIRESTORE_EMULATOR_HOST = '127.0.0.1:8080'
       server.middlewares.use(async (incoming, outgoing, next) => {
-        if (incoming.url?.split('?')[0] !== '/api/orders') return next()
+        const path = incoming.url?.split('?')[0] ?? ''
+        const isMockMedia = path.startsWith('/api/admin/mock-media/')
+        if (!isMockMedia && !Object.hasOwn(apiModules, path)) return next()
         try {
-          const loaded = await server.ssrLoadModule('/api/orders.ts')
-          const entry: unknown = loaded.default
-          if (
-            !entry ||
-            typeof entry !== 'object' ||
-            !('fetch' in entry) ||
-            typeof entry.fetch !== 'function'
+          const loaded = await server.ssrLoadModule(
+            isMockMedia ? '/server/demo-catalog.ts' : apiModules[path],
           )
-            throw new Error('Missing order handler')
+          const entry: unknown = loaded.default
+          const handler: unknown = isMockMedia
+            ? loaded.demoMedia
+            : entry && typeof entry === 'object' && 'fetch' in entry && entry.fetch
+          if (typeof handler !== 'function') throw new Error('Missing API handler')
           const headers = new Headers()
           for (const [key, value] of Object.entries(incoming.headers)) {
             if (typeof value === 'string') headers.set(key, value)
@@ -27,11 +37,12 @@ export function demoCheckout(): Plugin {
           const method = incoming.method ?? 'GET'
           const chunks: Buffer[] = []
           let bytes = 0
-          if (method === 'POST')
+          const hasBody = method === 'POST' || method === 'PATCH'
+          if (hasBody)
             for await (const chunk of incoming) {
               const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk))
               bytes += buffer.length
-              if (bytes > 16384) {
+              if (bytes > (isMockMedia ? IMAGE_LIMIT + 65536 : 16384)) {
                 outgoing.writeHead(413, {
                   'content-type': 'application/json',
                   'cache-control': 'no-store',
@@ -41,16 +52,16 @@ export function demoCheckout(): Plugin {
               }
               chunks.push(buffer)
             }
-          const response: unknown = await entry.fetch(
-            new Request('http://127.0.0.1/api/orders', {
+          const response: unknown = await handler(
+            new Request('http://127.0.0.1' + path, {
               method,
               headers,
-              ...(method === 'POST' ? { body: Buffer.concat(chunks).toString('utf8') } : {}),
+              ...(hasBody ? { body: new Uint8Array(Buffer.concat(chunks)) } : {}),
             }),
           )
           if (!(response instanceof Response)) throw new Error('Invalid order response')
           outgoing.writeHead(response.status, Object.fromEntries(response.headers.entries()))
-          outgoing.end(await response.text())
+          outgoing.end(Buffer.from(await response.arrayBuffer()))
         } catch {
           outgoing.writeHead(503, {
             'content-type': 'application/json',

@@ -207,7 +207,11 @@ function isOrderItem(value: unknown): value is OrderDocument['items'][number] {
 
 function historyEntry(value: unknown): value is OrderDocument['statusHistory'][number] {
   return (
-    record(value) && status(value.status) && timestamp(value.changedAt) && validId(value.changedBy)
+    record(value) &&
+    status(value.status) &&
+    timestamp(value.changedAt) &&
+    validId(value.changedBy) &&
+    optional(value.previousStatus, status)
   )
 }
 
@@ -268,6 +272,7 @@ function isOrderDocument(value: unknown): value is OrderDocument {
       return (
         entry.changedAt.toMillis() >= value.createdAt.toMillis() &&
         entry.changedAt.toMillis() <= value.updatedAt.toMillis() &&
+        (entry.previousStatus === undefined || entry.previousStatus === previous?.status) &&
         (!previous ||
           (previous.changedAt.toMillis() <= entry.changedAt.toMillis() &&
             canTransitionOrderStatus(previous.status, entry.status)))

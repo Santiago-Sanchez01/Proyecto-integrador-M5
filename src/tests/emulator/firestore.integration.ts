@@ -221,5 +221,6 @@ describe('Firestore rules and persistence against the local emulator', () => {
     await expect(
       updateDoc(doc(adminDb, 'orders', 'rules-order'), { status: 'processing' }),
     ).rejects.toMatchObject({ code: 'permission-denied' })
+    await deleteDoc(doc(backend, 'orders', 'rules-order'))
   })
 })

@@ -36,10 +36,14 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
   const registration = useRef<Promise<void>>()
   const generation = useRef(0)
   const active = useRef(false)
+  const authenticatedUid = useRef<string>()
   const resolve = useCallback(async (user: User | null, showLoading = true) => {
     const request = ++generation.current
     const publish = (state: AuthState, isAdmin = false) => {
-      if (active.current && request === generation.current) dispatch({ state, isAdmin })
+      if (active.current && request === generation.current) {
+        authenticatedUid.current = state.status === 'authenticated' ? state.user.uid : undefined
+        dispatch({ state, isAdmin })
+      }
     }
     if (!user) {
       publish({ status: 'unauthenticated', user: null, error: null })
@@ -73,10 +77,11 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
     }
     const unsubscribe = authService.subscribe(
       (user) => {
-        void resolve(user)
+        void resolve(user, user?.uid !== authenticatedUid.current)
       },
       (error) => {
         invalidate()
+        authenticatedUid.current = undefined
         dispatch({
           state: { status: 'error', user: null, error: describeAuthError(error) },
           isAdmin: false,

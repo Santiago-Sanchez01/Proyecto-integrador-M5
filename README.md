@@ -6,6 +6,10 @@ Producción oficial · [Comic Vault](https://proyecto-integrador-m5.vercel.app/)
 
 La versión 0.4.0 agrega el checkout de compra simulada y el historial de pedidos. Consultá el [plan de publicación de v0.4.0](docs/release-v0.4.0.md) para conocer el estado de la infraestructura y las verificaciones pendientes.
 
+El [panel administrativo del Milestone 08](docs/admin-dashboard.md) y el [flujo de imágenes S3](docs/aws-catalog-media.md) están disponibles para validación local con emuladores. Los recursos AWS y el despliegue del panel requieren aprobación.
+
+El [candidato v0.5.0](docs/release-v0.5.0.md) reúne la secuencia de publicación, el lote de infraestructura y el plan de pruebas de producción. La versión pública sigue en v0.4.0.
+
 ## Desarrollo local
 
 Usá Node.js 24 y npm 11. Instalá con `npm ci`. Copiá `.env.example` a `.env.local` y completá los valores públicos de la app web de Firebase. Ejecutá `npm run dev` para abrir Vite.

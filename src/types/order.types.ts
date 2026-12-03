@@ -29,6 +29,7 @@ export interface OrderStatusHistoryEntry {
   status: OrderStatus
   changedAt: Date
   changedBy: EntityId
+  previousStatus?: OrderStatus
 }
 
 export interface Order extends BaseEntity, CheckoutTotals {

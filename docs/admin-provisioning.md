@@ -2,6 +2,18 @@
 
 El claim booleano `admin` del ID token es la fuente de autorización. `users/{uid}.role` es una proyección para el perfil. Las reglas y los servicios de administración se basan en el claim. El cliente puede crear su perfil como `customer` y editar datos de presentación.
 
+La cuenta de runtime `comic-vault-checkout` puede leer usuarios para verificar revocación. El aprovisionamiento y la revocación de claims se ejecutan con una identidad operativa separada. Se requiere aprobación específica para cada UID real.
+
+La cuenta propuesta para v0.5.0 se localizó mediante una lectura de Firebase Auth y del perfil. La promoción exige una nueva lectura con `emailVerified: true` y la confirmación explícita del UID. El registro público del proyecto omite correo y UID.
+
+## Verificación desde Mi cuenta
+
+1. Iniciá sesión con la cuenta existente. En **Mi cuenta**, elegí **Enviar correo de verificación**.
+2. Abrí el mensaje de Firebase y completá la verificación en el enlace. Volvé a **Mi cuenta** y elegí **Actualizar verificación** hasta ver **Correo verificado**. Si el mensaje no llega, revisá correo no deseado y usá **Reenviar correo de verificación** después de un minuto.
+3. Mientras la función siga local, podés usar el candidato en `http://localhost:5179/account` con las variables web existentes de `comic-vault-ecomerce` y `VITE_FIREBASE_USE_EMULATORS=false`. El entorno emulado sirve para probar el circuito y no verifica cuentas reales.
+
+El envío usa el usuario autenticado de Firebase y su enlace alojado. La interfaz nunca recibe un destinatario arbitrario ni escribe el estado de verificación. Firebase aplica sus propios límites de envío. La pausa de un minuto en el panel evita repeticiones accidentales.
+
 ## Preparación
 
 1. Registrá la aprobación del Project Owner, el entorno, el ID exacto del proyecto, el UID y el correo de la cuenta a promover. Ensayá en staging primero. Cualquier ejecución en producción requiere autorización específica.
@@ -77,8 +89,8 @@ if (verifiedAccount.customClaims?.admin !== true || verifiedProfile.get('role') 
 }
 ```
 
-Pedile a la persona que vuelva a iniciar sesión o fuerce la renovación con `getIdTokenResult(true)`. Confirmá el claim en el token nuevo y verificá en staging que esa sesión pueda leer un producto inactivo y que una cuenta de cliente reciba `permission-denied`. Registrá el resultado sin copiar tokens ni credenciales.
+Pedile a la persona que use **Actualizar permisos** en **Mi cuenta** o que cierre sesión y vuelva a entrar. Eso solicita un token nuevo. Confirmá el claim en el token y verificá en staging que esa sesión pueda leer un producto inactivo y que una cuenta de cliente reciba `permission-denied`. Cuando el panel esté publicado, podrá abrirlo desde **Mi cuenta → Administración** o `/admin`. Registrá el resultado sin copiar tokens ni credenciales.
 
-Si falla el proceso entre escrituras, inspeccioná ambos estados. Para completar la promoción repetí el procedimiento desde la lectura. Para revertirla, quitá primero solo el claim `admin`, conservá los demás claims y devolvé `role` a su valor previo mediante Admin SDK. Revocá refresh tokens si corresponde. Los ID tokens ya emitidos pueden conservar el claim hasta expirar ante reglas que solo verifican el claim. Para un incidente que requiera corte inmediato, aplicá los controles de emergencia autorizados y verificá el acceso en el proyecto afectado.
+Si falla el proceso entre escrituras, inspeccioná ambos estados. Para completar la promoción repetí el procedimiento desde la lectura. Para revocarla, verificá otra vez el UID con la identidad de aprovisionamiento, leé los claims, extraé solo `admin` y guardá los restantes con `setCustomUserClaims`. Actualizá el perfil al rol previo con su precondición de revisión y ejecutá `revokeRefreshTokens(uid)` cuando corresponda invalidar la sesión. Verificá Auth y Firestore, y luego comprobá la denegación con una sesión nueva. Las funciones administrativas comprueban la revocación. Los ID tokens ya emitidos pueden conservar el claim hasta expirar ante reglas que solo verifican el claim.
 
 [Custom claims](https://firebase.google.com/docs/auth/admin/custom-claims) · [Firebase Admin SDK](https://firebase.google.com/docs/admin/setup)

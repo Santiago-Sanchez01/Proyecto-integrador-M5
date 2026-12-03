@@ -55,6 +55,11 @@ service cloud.firestore {
         && optionalString(spec, 'material', 200) && optionalString(spec, 'size', 200)
         && optionalString(spec, 'color', 200);
     }
+    function legacyImage(value) {
+      return image(value) && !value.get('storageKey', '').matches('^catalog/managed/.*')
+        && !value.url.matches('^.*(/catalog/managed/|/api/admin/mock-media/).*');
+    }
+
     function product(data) {
       return data.keys().hasOnly(['name', 'nameNormalized', 'description', 'priceInCents', 'currency',
         'stock', 'images', 'franchise', 'brand', 'characterIds', 'collectionIds', 'featured', 'active',
@@ -63,10 +68,10 @@ service cloud.firestore {
         && stringSize(data.description, 5000) && integer(data.priceInCents, 0, 1000000000)
         && data.currency == 'ARS' && integer(data.stock, 0, 1000000)
         && data.images is list && data.images.size() <= 4
-        && (data.images.size() <= 0 || image(data.images[0]))
-        && (data.images.size() <= 1 || image(data.images[1]))
-        && (data.images.size() <= 2 || image(data.images[2]))
-        && (data.images.size() <= 3 || image(data.images[3]))
+        && (data.images.size() <= 0 || legacyImage(data.images[0]))
+        && (data.images.size() <= 1 || legacyImage(data.images[1]))
+        && (data.images.size() <= 2 || legacyImage(data.images[2]))
+        && (data.images.size() <= 3 || legacyImage(data.images[3]))
         && stringSize(data.franchise, 200) && stringSize(data.brand, 200)
         && data.characterIds is list && data.characterIds.size() <= 20
         && data.collectionIds is list && data.collectionIds.size() <= 20

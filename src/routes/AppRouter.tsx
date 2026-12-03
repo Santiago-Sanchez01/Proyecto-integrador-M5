@@ -4,7 +4,6 @@ import AppProviders from '../contexts/AppProviders'
 import StoreLayout from '../layouts/StoreLayout'
 import HomePage from '../pages/store/HomePage'
 import NotFoundPage from '../pages/store/NotFoundPage'
-import PendingPage from '../pages/store/PendingPage'
 import { AdminRoute, GuestRoute, ProtectedRoute } from './AuthRoutes'
 
 const AuthPage = lazy(() => import('../pages/auth/AuthPage'))
@@ -16,6 +15,16 @@ const ShopPage = lazy(() => import('../pages/store/ShopRoute'))
 const ProductDetailPage = lazy(() => import('../pages/store/ProductDetailPage'))
 const CartPage = lazy(() => import('../pages/store/CartPage'))
 const PlaygroundPage = import.meta.env.DEV ? lazy(() => import('../pages/PlaygroundPage')) : null
+const AdminLayout = lazy(() => import('../layouts/AdminLayout'))
+const AdminDashboard = lazy(() => import('../pages/admin/AdminDashboard'))
+const AdminProducts = lazy(() =>
+  import('../pages/admin/AdminLists').then((module) => ({ default: module.AdminProducts })),
+)
+const AdminOrders = lazy(() =>
+  import('../pages/admin/AdminLists').then((module) => ({ default: module.AdminOrders })),
+)
+const AdminProductForm = lazy(() => import('../pages/admin/AdminProductForm'))
+const AdminOrderDetail = lazy(() => import('../pages/admin/AdminOrderDetail'))
 
 export default function AppRouter() {
   return (
@@ -37,17 +46,6 @@ export default function AppRouter() {
               <Route path="checkout" element={<CheckoutPage />} />
               <Route path="orders" element={<OrdersPage />} />
               <Route path="orders/:id" element={<OrderDetailPage />} />
-              <Route element={<AdminRoute />}>
-                <Route
-                  path="admin"
-                  element={
-                    <PendingPage
-                      title="Administración"
-                      description="El panel administrativo todavía no está habilitado."
-                    />
-                  }
-                />
-              </Route>
             </Route>
             {PlaygroundPage && (
               <Route
@@ -60,6 +58,25 @@ export default function AppRouter() {
               />
             )}
             <Route path="*" element={<NotFoundPage />} />
+          </Route>
+          <Route element={<ProtectedRoute />}>
+            <Route element={<AdminRoute />}>
+              <Route
+                path="admin"
+                element={
+                  <Suspense fallback={<p role="status">Cargando administración…</p>}>
+                    <AdminLayout />
+                  </Suspense>
+                }
+              >
+                <Route index element={<AdminDashboard />} />
+                <Route path="products" element={<AdminProducts />} />
+                <Route path="products/new" element={<AdminProductForm />} />
+                <Route path="products/:id/edit" element={<AdminProductForm />} />
+                <Route path="orders" element={<AdminOrders />} />
+                <Route path="orders/:id" element={<AdminOrderDetail />} />
+              </Route>
+            </Route>
           </Route>
         </Routes>
       </AppProviders>

@@ -19,6 +19,7 @@ type StoredEntity<T> = T extends { id: string; createdAt: Date; updatedAt: Date 
   : never
 
 export type ProductDocument = StoredEntity<Product>
+type ProductFields = Omit<StoredEntity<Product>, 'createdAt' | 'updatedAt'>
 export type UserDocument = Omit<UserProfile, 'uid' | 'createdAt' | 'updatedAt'> & {
   createdAt: Timestamp
   updatedAt: Timestamp
@@ -125,10 +126,9 @@ function specifications(value: RecordValue) {
   }
 }
 
-function isProductDocument(value: unknown): value is ProductDocument {
+function isProductFields(value: unknown): value is ProductFields {
   return (
     record(value) &&
-    dates(value) &&
     text(value.name) &&
     text(value.nameNormalized, 400) &&
     value.nameNormalized === normalizeSearchText(value.name) &&
@@ -145,6 +145,15 @@ function isProductDocument(value: unknown): value is ProductDocument {
     typeof value.active === 'boolean' &&
     specifications(value)
   )
+}
+
+function isProductDocument(value: unknown): value is ProductDocument {
+  return record(value) && dates(value) && isProductFields(value)
+}
+
+export function readProductFields(value: unknown): ProductFields {
+  if (!isProductFields(value)) throw new InvalidDocumentError('product')
+  return value
 }
 
 export const email = (value: unknown): value is string =>

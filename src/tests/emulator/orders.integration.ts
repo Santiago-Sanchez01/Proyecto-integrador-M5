@@ -1,0 +1,189 @@
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { Timestamp } from 'firebase-admin/firestore'
+import type { DecodedIdToken } from 'firebase-admin/auth'
+import { createUserWithEmailAndPassword, signOut } from 'firebase/auth'
+import { auth } from '../../config/firebase'
+import { checkoutAdmin } from '../../../server/firebase-admin'
+import { createOrder, transitionOrder } from '../../../server/orders'
+import api from '../../../api/orders'
+import { createSeedCatalog } from '../../data/catalog'
+import { getOrder, listMyOrders } from '../../services/order.service'
+import { createCartItem } from '../../utils/cart.utils'
+import { normalizeSearchText } from '../../utils/search.utils'
+import { checkoutFixture } from '../fixtures/checkout.fixture'
+
+beforeAll(() => vi.stubEnv('FIREBASE_CHECKOUT_USE_EMULATORS', 'true'))
+const token = (uid: string, admin = false): DecodedIdToken => ({
+  uid,
+  sub: uid,
+  email: uid + '@example.test',
+  admin,
+  auth_time: 1,
+  aud: 'demo-comic-vault',
+  iat: 1,
+  exp: 2,
+  iss: 'emulator',
+  firebase: { identities: {}, sign_in_provider: 'password' },
+})
+const product = (id: string, stock: number, active = true) => ({
+  ...createSeedCatalog()[0],
+  id,
+  name: id,
+  nameNormalized: normalizeSearchText(id),
+  stock,
+  active,
+  priceInCents: 1_500_000,
+})
+const fixtureProducts = new Set<string>()
+afterAll(async () => {
+  if (!fixtureProducts.size) return
+  const { db } = checkoutAdmin()
+  await Promise.all([...fixtureProducts].map((id) => db.collection('products').doc(id).delete()))
+})
+
+async function seed(uid: string, id: string, stock: number, active = true) {
+  const { db } = checkoutAdmin()
+  fixtureProducts.add(id)
+  const { id: productId, createdAt, updatedAt, ...fields } = product(id, stock, active)
+  await Promise.all([
+    db
+      .collection('products')
+      .doc(productId)
+      .set({
+        ...fields,
+        createdAt: Timestamp.fromDate(createdAt),
+        updatedAt: Timestamp.fromDate(updatedAt),
+      }),
+    db.collection('users').doc(uid).set({ displayName: 'Demo' }),
+  ])
+  return db
+}
+
+describe('privileged transaction with the Firestore emulator', () => {
+  it('creates once, preserves the historical snapshot and cleans the same cart revision only', async () => {
+    const db = await seed('order-buyer', 'order-product', 4)
+    const revision = Timestamp.now()
+    const cart = db.collection('carts').doc('order-buyer')
+    await cart.set({
+      userId: 'order-buyer',
+      updatedAt: revision,
+      items: [createCartItem(product('order-product', 4), 2)],
+    })
+    const input = {
+      ...checkoutFixture('order-product', 2),
+      cartRevision: revision.seconds + ':' + revision.nanoseconds,
+    }
+    const actor = token('order-buyer')
+    const created = await createOrder(db, actor, input)
+    expect(created.cartCleaned).toBe(true)
+    expect((await cart.get()).get('items')).toEqual([])
+    await db.collection('products').doc('order-product').update({ priceInCents: 2_000_000 })
+    expect(await createOrder(db, actor, input)).toEqual(created)
+    expect((await db.collection('products').doc('order-product').get()).get('stock')).toBe(2)
+    const stored = await db.collection('orders').doc(created.orderId).get()
+    expect(stored.data()).toMatchObject({
+      status: 'pending',
+      subtotalInCents: 3_000_000,
+      shippingInCents: 599_000,
+      totalInCents: 3_599_000,
+      items: [{ unitPriceInCents: 1_500_000 }],
+    })
+    await expect(
+      createOrder(db, actor, { ...input, shipping: { ...input.shipping, method: 'express' } }),
+    ).rejects.toMatchObject({ code: 'checkout-conflict' })
+  })
+  it('does not mutate stock for a failed mixed basket, inactive product or manipulated price', async () => {
+    const db = await seed('order-mixed', 'order-available', 2)
+    await seed('order-mixed', 'order-hidden', 2, false)
+    const input = checkoutFixture('order-available')
+    const actor = token('order-mixed')
+    for (const other of ['order-missing', 'order-hidden']) {
+      await expect(
+        createOrder(db, actor, {
+          ...input,
+          items: [...input.items, { productId: other, quantity: 1 }],
+          review: { ...input.review, prices: { ...input.review.prices, [other]: 1_500_000 } },
+        }),
+      ).rejects.toMatchObject({ code: 'product-unavailable' })
+    }
+    await expect(
+      createOrder(db, actor, {
+        ...input,
+        review: { ...input.review, prices: { 'order-available': 1 } },
+      }),
+    ).rejects.toMatchObject({ code: 'price-changed' })
+    expect((await db.collection('products').doc('order-available').get()).get('stock')).toBe(2)
+    expect((await db.collection('orders').where('userId', '==', actor.uid).get()).size).toBe(0)
+  })
+  it('prevents overselling and restores inventory exactly once', async () => {
+    const db = await seed('order-first', 'order-last-unit', 1)
+    await db.collection('users').doc('order-second').set({ displayName: 'Demo' })
+    const input = checkoutFixture('order-last-unit')
+    const results = await Promise.allSettled([
+      createOrder(db, token('order-first'), input),
+      createOrder(db, token('order-second'), input),
+    ])
+    const winner = results.find((result) => result.status === 'fulfilled')
+    const loser = results.find((result) => result.status === 'rejected')
+    expect(winner?.status).toBe('fulfilled')
+    expect(loser?.reason).toMatchObject({ code: 'insufficient-stock' })
+    if (!winner) throw new Error('No successful order')
+    const { orderId } = winner.value
+    await expect(
+      transitionOrder(db, token('customer'), orderId, 'cancelled'),
+    ).rejects.toMatchObject({ code: 'admin-required' })
+    const admin = token('operator', true)
+    await expect(transitionOrder(db, admin, orderId, 'completed')).rejects.toMatchObject({
+      code: 'invalid-transition',
+    })
+    await transitionOrder(db, admin, orderId, 'processing')
+    await transitionOrder(db, admin, orderId, 'cancelled')
+    await transitionOrder(db, admin, orderId, 'cancelled')
+    expect((await db.collection('products').doc('order-last-unit').get()).get('stock')).toBe(1)
+    await expect(transitionOrder(db, admin, orderId, 'processing')).rejects.toMatchObject({
+      code: 'invalid-transition',
+    })
+  }, 30000)
+  it('keeps concurrent cart changes and verifies a real emulator token through the endpoint', async () => {
+    const user = await createUserWithEmailAndPassword(
+      auth,
+      'order-' + crypto.randomUUID() + '@example.test',
+      'demo-password',
+    )
+    try {
+      const uid = user.user.uid
+      const db = await seed(uid, 'order-real-token', 3)
+      const previous = Timestamp.fromMillis(Date.now() - 1000)
+      await db
+        .collection('carts')
+        .doc(uid)
+        .set({
+          userId: uid,
+          updatedAt: Timestamp.now(),
+          items: [createCartItem(product('order-real-token', 3), 2)],
+        })
+      const input = {
+        ...checkoutFixture('order-real-token'),
+        cartRevision: previous.seconds + ':' + previous.nanoseconds,
+      }
+      const response = await api.fetch(
+        new Request('http://localhost/api/orders', {
+          method: 'POST',
+          headers: {
+            authorization: 'Bearer ' + (await user.user.getIdToken()),
+            'content-type': 'application/json',
+          },
+          body: JSON.stringify(input),
+        }),
+      )
+      expect(response.status).toBe(200)
+      const result = await response.json()
+      expect(result.cartCleaned).toBe(false)
+      expect((await db.collection('carts').doc(uid).get()).get('items')).toHaveLength(1)
+      expect((await getOrder(result.orderId))?.userId).toBe(uid)
+      expect((await listMyOrders()).map(({ id }) => id)).toContain(result.orderId)
+    } finally {
+      await signOut(auth)
+    }
+  })
+})

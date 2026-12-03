@@ -80,7 +80,8 @@ service cloud.firestore {
       allow create: if admin() && created(request.resource.data) && product(request.resource.data);
       allow update: if admin() && edited(request.resource.data)
         && request.resource.data.createdAt == resource.data.createdAt && product(request.resource.data);
-      allow delete: if admin();
+      // Preserve inventory references for order cancellation.
+      allow delete: if false;
     }
 
     function profile(data) {

@@ -3,6 +3,7 @@ import { deleteApp, initializeApp } from 'firebase/app'
 import {
   collection,
   connectFirestoreEmulator,
+  deleteDoc,
   doc,
   getDocFromServer,
   getDocsFromServer,
@@ -71,6 +72,7 @@ describe('Firestore rules and persistence against the local emulator', () => {
     await expect(
       updateDoc(inactive, { images: [...images, images[0]], updatedAt: serverTimestamp() }),
     ).rejects.toMatchObject({ code: 'permission-denied' })
+    await expect(deleteDoc(inactive)).rejects.toMatchObject({ code: 'permission-denied' })
     await expect(
       setDoc(doc(alice, 'products', 'rules-unprivileged'), payload),
     ).rejects.toMatchObject({ code: 'permission-denied' })

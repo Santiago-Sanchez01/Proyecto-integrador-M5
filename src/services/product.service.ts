@@ -1,6 +1,5 @@
 ﻿import {
   collection,
-  deleteDoc,
   getDocFromServer,
   getDocsFromServer,
   limit,
@@ -174,5 +173,4 @@ export const deactivateProduct = (id: string) =>
     updateDoc(documentRef(products(), id), { active: false, updatedAt: serverTimestamp() }),
   )
 
-export const deleteProduct = (id: string) =>
-  runDataOperation(() => deleteDoc(documentRef(products(), id)))
+export const deleteProduct = deactivateProduct

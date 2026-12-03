@@ -24,7 +24,7 @@ export default defineConfig({
 
       reportsDirectory: './coverage',
 
-      include: ['src/**/*.{ts,tsx}'],
+      include: ['src/**/*.{ts,tsx}', 'server/**/*.ts', 'api/**/*.ts'],
 
       exclude: [
         'src/tests/**',

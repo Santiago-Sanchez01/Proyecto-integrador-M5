@@ -1,18 +1,18 @@
 ﻿import { Timestamp } from 'firebase/firestore'
-import { MAX_CART_LINES, MAX_CART_QUANTITY } from '../constants/cart'
+import { MAX_CART_LINES, MAX_CART_QUANTITY } from '../constants/cart.js'
 import {
   COMIC_SUBCATEGORIES,
   COLLECTIBLE_SUBCATEGORIES,
   MERCHANDISING_SUBCATEGORIES,
   PRODUCT_CATEGORIES,
-} from '../constants/categories'
-import { ARGENTINA_PROVINCES, PAYMENT_METHODS, SHIPPING_METHODS } from '../constants/checkout'
-import { ORDER_STATUSES } from '../constants/orders'
-import { USER_ROLES } from '../constants/roles'
-import type { Cart, CartItem, Order, Product, ProductImage, UserProfile } from '../types'
-import { normalizeSearchText } from '../utils/search.utils'
-import { canTransitionOrderStatus } from '../utils/order.utils'
-import { isNonEmptyString, isValidMoneyAmount } from '../utils/validation.utils'
+} from '../constants/categories.js'
+import { ARGENTINA_PROVINCES, PAYMENT_METHODS, SHIPPING_METHODS } from '../constants/checkout.js'
+import { ORDER_STATUSES } from '../constants/orders.js'
+import { USER_ROLES } from '../constants/roles.js'
+import type { Cart, CartItem, Order, Product, ProductImage, UserProfile } from '../types/index.js'
+import { normalizeSearchText } from '../utils/search.utils.js'
+import { canTransitionOrderStatus } from '../utils/order.utils.js'
+import { isNonEmptyString, isValidMoneyAmount } from '../utils/validation.utils.js'
 
 type StoredEntity<T> = T extends { id: string; createdAt: Date; updatedAt: Date }
   ? Omit<T, 'id' | 'createdAt' | 'updatedAt'> & { createdAt: Timestamp; updatedAt: Timestamp }

@@ -1,7 +1,7 @@
 import type { DecodedIdToken } from 'firebase-admin/auth'
-import { parseCheckoutRequest } from '../src/utils/checkout-validation'
-import type { CheckoutRequest, CheckoutReceipt } from '../src/utils/checkout-validation'
-import { OrderError } from './order-errors'
+import { parseCheckoutRequest } from '../src/utils/checkout-validation.js'
+import type { CheckoutRequest, CheckoutReceipt } from '../src/utils/checkout-validation.js'
+import { OrderError } from './order-errors.js'
 
 export const MAX_ORDER_BODY_BYTES = 16384
 const headers = { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }

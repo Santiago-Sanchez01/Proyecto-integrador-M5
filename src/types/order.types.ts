@@ -1,10 +1,10 @@
-import type { ORDER_STATUSES } from '../constants/orders'
+import type { ORDER_STATUSES } from '../constants/orders.js'
 
-import type { BaseEntity, Currency, EntityId, ProductImage } from './common.types'
+import type { BaseEntity, Currency, EntityId, ProductImage } from './common.types.js'
 
-import type { ProductCategory } from './product.types'
+import type { ProductCategory } from './product.types.js'
 
-import type { CheckoutTotals, PaymentDetails, ShippingDetails } from './checkout.types'
+import type { CheckoutTotals, PaymentDetails, ShippingDetails } from './checkout.types.js'
 
 export type OrderStatus = (typeof ORDER_STATUSES)[keyof typeof ORDER_STATUSES]
 

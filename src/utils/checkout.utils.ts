@@ -1,8 +1,8 @@
-import type { CartItem } from '../types/cart.types'
-import type { CheckoutTotals, ShippingMethod } from '../types/checkout.types'
+import type { CartItem } from '../types/cart.types.js'
+import type { CheckoutTotals, ShippingMethod } from '../types/checkout.types.js'
 
-import { calculateCartSummary } from './cart.utils'
-import { sumMoneyAmounts } from './money.utils'
+import { calculateCartSummary } from './cart.utils.js'
+import { sumMoneyAmounts } from './money.utils.js'
 
 export const SHIPPING_RATES = { standard: 599_000, express: 999_000 } as const
 export const FREE_SHIPPING_MINIMUM = 15_000_000

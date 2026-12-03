@@ -3,9 +3,9 @@ import type {
   COMIC_SUBCATEGORIES,
   COLLECTIBLE_SUBCATEGORIES,
   MERCHANDISING_SUBCATEGORIES,
-} from '../constants/categories'
+} from '../constants/categories.js'
 
-import type { BaseEntity, Currency, EntityId, ProductImage } from './common.types'
+import type { BaseEntity, Currency, EntityId, ProductImage } from './common.types.js'
 
 export type ProductCategory = (typeof PRODUCT_CATEGORIES)[keyof typeof PRODUCT_CATEGORIES]
 

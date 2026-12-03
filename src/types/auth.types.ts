@@ -1,4 +1,4 @@
-import type { UserProfile } from './user.types'
+import type { UserProfile } from './user.types.js'
 
 export interface LoginInput {
   email: string

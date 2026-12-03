@@ -1,5 +1,5 @@
-import type { USER_ROLES } from '../constants/roles'
-import type { EntityId } from './common.types'
+import type { USER_ROLES } from '../constants/roles.js'
+import type { EntityId } from './common.types.js'
 
 export type UserRole = (typeof USER_ROLES)[keyof typeof USER_ROLES]
 

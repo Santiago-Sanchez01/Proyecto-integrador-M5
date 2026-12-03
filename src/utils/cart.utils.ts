@@ -1,10 +1,10 @@
-import type { CartItem, CartSummary } from '../types/cart.types'
+import type { CartItem, CartSummary } from '../types/cart.types.js'
 
-import type { Product } from '../types/product.types'
+import type { Product } from '../types/product.types.js'
 
-import { calculateLineSubtotal, sumMoneyAmounts } from './money.utils'
+import { calculateLineSubtotal, sumMoneyAmounts } from './money.utils.js'
 
-import { isValidMoneyAmount, isValidQuantity, isValidStock } from './validation.utils'
+import { isValidMoneyAmount, isValidQuantity, isValidStock } from './validation.utils.js'
 
 export function canAddToCart(product: Product, quantity: number, currentQuantity = 0): boolean {
   return (

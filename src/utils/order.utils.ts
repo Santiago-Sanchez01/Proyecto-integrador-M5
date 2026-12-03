@@ -1,5 +1,5 @@
-import { ORDER_STATUS_TRANSITIONS } from '../constants/orders'
-import type { OrderStatus } from '../types/order.types'
+import { ORDER_STATUS_TRANSITIONS } from '../constants/orders.js'
+import type { OrderStatus } from '../types/order.types.js'
 
 export function getAvailableOrderTransitions(status: OrderStatus): readonly OrderStatus[] {
   return ORDER_STATUS_TRANSITIONS[status]

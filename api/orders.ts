@@ -1,6 +1,6 @@
-import { checkoutAdmin } from '../server/firebase-admin'
-import { createOrder } from '../server/orders'
-import { orderHandler } from '../server/order-handler'
+import { checkoutAdmin } from '../server/firebase-admin.js'
+import { createOrder } from '../server/orders.js'
+import { orderHandler } from '../server/order-handler.js'
 
 const handler = orderHandler(() => {
   const { auth, db } = checkoutAdmin()

@@ -1,8 +1,8 @@
-import type { CART_ACTIONS, CART_STORAGE_VERSION } from '../constants/cart'
+import type { CART_ACTIONS, CART_STORAGE_VERSION } from '../constants/cart.js'
 
-import type { Currency, EntityId, ProductImage } from './common.types'
+import type { Currency, EntityId, ProductImage } from './common.types.js'
 
-import type { Product, ProductCategory } from './product.types'
+import type { Product, ProductCategory } from './product.types.js'
 
 export interface CartItem {
   productId: EntityId

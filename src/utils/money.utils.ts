@@ -1,5 +1,5 @@
-import type { Currency } from '../types/common.types'
-import { isValidMoneyAmount, isValidQuantity } from './validation.utils'
+import type { Currency } from '../types/common.types.js'
+import { isValidMoneyAmount, isValidQuantity } from './validation.utils.js'
 
 export function formatPrice(priceInCents: number, currency: Currency = 'ARS'): string {
   if (!isValidMoneyAmount(priceInCents)) {

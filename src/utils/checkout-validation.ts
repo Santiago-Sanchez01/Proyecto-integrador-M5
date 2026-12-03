@@ -1,7 +1,7 @@
-import { ARGENTINA_PROVINCES, PAYMENT_METHODS, SHIPPING_METHODS } from '../constants/checkout'
-import { MAX_CART_LINES, MAX_CART_QUANTITY } from '../constants/cart'
-import type { CreateOrderInput, ShippingDetails } from '../types'
-import { isValidMoneyAmount } from './validation.utils'
+import { ARGENTINA_PROVINCES, PAYMENT_METHODS, SHIPPING_METHODS } from '../constants/checkout.js'
+import { MAX_CART_LINES, MAX_CART_QUANTITY } from '../constants/cart.js'
+import type { CreateOrderInput, ShippingDetails } from '../types/index.js'
+import { isValidMoneyAmount } from './validation.utils.js'
 
 export interface CheckoutReview {
   prices: Record<string, number>

@@ -4,9 +4,9 @@ import type {
   PAYMENT_METHODS,
   SHIPPING_COUNTRY,
   SHIPPING_METHODS,
-} from '../constants/checkout'
+} from '../constants/checkout.js'
 
-import type { Currency, EntityId } from './common.types'
+import type { Currency, EntityId } from './common.types.js'
 
 export type CheckoutStep = (typeof CHECKOUT_STEPS)[keyof typeof CHECKOUT_STEPS]
 

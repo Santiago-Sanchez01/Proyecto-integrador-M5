@@ -26,4 +26,4 @@ Catálogo, ficha, carrito completo, drawer y servicio de carrito de cuenta se di
 
 ## Antes de Checkout & Orders
 
-Implementar servidor privilegiado con token verificado, relectura de precios y stock, idempotencia por UID y checkoutId, y orden e inventario en la misma transacción. Definir restauración única al cancelar, retención de SKUs, costos de envío y validación de concurrencia. El carrito actual no descuenta ni reserva inventario.
+El Milestone 07 implementa el [checkout transaccional](checkout-orders.md). La compra confirmada descuenta inventario y ajusta el carrito si conserva la revisión leída. Agregar productos al carrito sigue sin reservar ni descontar stock.

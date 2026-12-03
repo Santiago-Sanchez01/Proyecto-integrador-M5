@@ -1,4 +1,11 @@
-﻿import { collection, runTransaction, serverTimestamp, setDoc } from 'firebase/firestore'
+﻿import {
+  collection,
+  getDocFromServer,
+  runTransaction,
+  serverTimestamp,
+  setDoc,
+  Timestamp,
+} from 'firebase/firestore'
 import { db } from '../config/firebase'
 import { cleanDocument, readCart, validateCartItems } from '../data/documents'
 import {
@@ -12,6 +19,28 @@ import {
 import type { CartItem } from '../types'
 
 const carts = () => collection(db, 'carts')
+
+export function getCheckoutCartRevision(uid: string, expected: readonly CartItem[]) {
+  return runDataOperation(async () => {
+    requireUser(uid)
+    const snapshot = await getDocFromServer(documentRef(carts(), uid))
+    if (!snapshot.exists()) return null
+    const cart = decodeSnapshot(snapshot, readCart)
+    const revision: unknown = snapshot.get('updatedAt')
+    if (
+      !(revision instanceof Timestamp) ||
+      cart.items.length !== expected.length ||
+      expected.some(
+        (item) =>
+          !cart.items.some(
+            (current) => current.productId === item.productId && current.quantity === item.quantity,
+          ),
+      )
+    )
+      return null
+    return revision.seconds + ':' + revision.nanoseconds
+  })
+}
 
 function cartFields(uid: string, items: CartItem[]) {
   const cleaned = cleanDocument(items)

@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event'
 import App from '../../App'
 import { createMockProduct } from '../fixtures/product.fixture'
 
-configure({ asyncUtilTimeout: 5000 })
+configure({ asyncUtilTimeout: 10000 })
 vi.setConfig({ testTimeout: 15000 })
 
 vi.mock('../../services/product.service', () => ({

@@ -57,6 +57,15 @@ export default function CartDrawer({ onDismiss }: { onDismiss: () => void }) {
             <span>Subtotal estimado</span>
             <strong>{formatPrice(cart.summary.subtotalInCents)}</strong>
           </p>
+          {cart.items.length > 0 && cart.canEdit && (
+            <Link
+              to="/checkout"
+              onClick={onDismiss}
+              className="flex min-h-11 items-center justify-center rounded-md border border-vault-gold px-4 font-semibold text-vault-gold"
+            >
+              Finalizar compra
+            </Link>
+          )}
           <Link
             to="/cart"
             onClick={onDismiss}

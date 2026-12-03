@@ -41,11 +41,15 @@ export default function CartPage() {
             <span>Subtotal estimado</span>
             <strong>{formatPrice(cart.summary.subtotalInCents)}</strong>
           </p>
-          <Button disabled className="w-full">
-            Finalizar compra
-          </Button>
+          {cart.items.length && cart.canEdit ? (
+            <ButtonLink to="/checkout">Finalizar compra</ButtonLink>
+          ) : (
+            <Button disabled className="w-full">
+              Finalizar compra
+            </Button>
+          )}
           <p className="text-sm text-vault-secondary">
-            El checkout todavía no está habilitado. El carrito no reserva stock.
+            Compra académica simulada. El carrito no reserva stock.
           </p>
         </aside>
       </div>

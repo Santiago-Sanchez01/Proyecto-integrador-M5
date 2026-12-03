@@ -8,6 +8,9 @@ import PendingPage from '../pages/store/PendingPage'
 import { AdminRoute, GuestRoute, ProtectedRoute } from './AuthRoutes'
 
 const AuthPage = lazy(() => import('../pages/auth/AuthPage'))
+const CheckoutPage = lazy(() => import('../pages/checkout/CheckoutPage'))
+const OrdersPage = lazy(() => import('../pages/orders/OrdersPage'))
+const OrderDetailPage = lazy(() => import('../pages/orders/OrderDetailPage'))
 const AccountPage = lazy(() => import('../pages/auth/AccountPage'))
 const ShopPage = lazy(() => import('../pages/store/ShopRoute'))
 const ProductDetailPage = lazy(() => import('../pages/store/ProductDetailPage'))
@@ -31,33 +34,9 @@ export default function AppRouter() {
             </Route>
             <Route element={<ProtectedRoute />}>
               <Route path="account" element={<AccountPage />} />
-              <Route
-                path="checkout"
-                element={
-                  <PendingPage
-                    title="Finalizar compra"
-                    description="El checkout todavía no está habilitado."
-                  />
-                }
-              />
-              <Route
-                path="orders"
-                element={
-                  <PendingPage
-                    title="Mis pedidos"
-                    description="El historial de pedidos todavía no está habilitado."
-                  />
-                }
-              />
-              <Route
-                path="orders/:id"
-                element={
-                  <PendingPage
-                    title="Detalle del pedido"
-                    description="La consulta de pedidos todavía no está habilitada."
-                  />
-                }
-              />
+              <Route path="checkout" element={<CheckoutPage />} />
+              <Route path="orders" element={<OrdersPage />} />
+              <Route path="orders/:id" element={<OrderDetailPage />} />
               <Route element={<AdminRoute />}>
                 <Route
                   path="admin"

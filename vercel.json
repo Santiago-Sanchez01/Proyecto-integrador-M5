@@ -5,6 +5,10 @@
   },
   "rewrites": [
     {
+      "source": "/api/catalog-media/([^/]+)",
+      "destination": "/api/catalog-media"
+    },
+    {
       "source": "/((?!api(?:/|$)).*)",
       "destination": "/index.html"
     }

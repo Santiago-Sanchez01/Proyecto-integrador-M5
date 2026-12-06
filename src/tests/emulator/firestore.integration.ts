@@ -60,9 +60,8 @@ describe('Firestore rules and persistence against the local emulator', () => {
     }
     const inactive = doc(adminDb, 'products', 'rules-inactive')
     const images = Array.from({ length: 4 }, (_, index) => ({
-      url: 'https://example.com/image.webp',
-      alt: 'Imagen provisoria',
-      storageKey: `catalog/${index}.webp`,
+      url: '/images/catalog-placeholder.svg',
+      alt: 'Imagen provisoria ' + index,
     }))
     if (!(await getDocFromServer(inactive)).exists()) {
       await setDoc(inactive, { ...payload, active: false, images })
@@ -71,6 +70,12 @@ describe('Firestore rules and persistence against the local emulator', () => {
     }
     await expect(
       updateDoc(inactive, { images: [...images, images[0]], updatedAt: serverTimestamp() }),
+    ).rejects.toMatchObject({ code: 'permission-denied' })
+    await expect(
+      updateDoc(inactive, {
+        images: [{ url: '/api/%63atalog-media/forged.webp', alt: 'No verificada' }],
+        updatedAt: serverTimestamp(),
+      }),
     ).rejects.toMatchObject({ code: 'permission-denied' })
     await expect(deleteDoc(inactive)).rejects.toMatchObject({ code: 'permission-denied' })
     await expect(

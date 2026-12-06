@@ -3,7 +3,7 @@ import { signInWithEmailAndPassword, signOut } from 'firebase/auth'
 import { Timestamp } from 'firebase-admin/firestore'
 import { createHash } from 'node:crypto'
 import sharp from 'sharp'
-import { finishUpload } from '../../../server/catalog-uploads'
+import { beginUpload, finishUpload } from '../../../server/catalog-uploads'
 import { checkoutAdmin } from '../../../server/firebase-admin'
 import orderStatus from '../../../api/admin/order-status'
 import presign from '../../../api/admin/uploads/presign'
@@ -12,11 +12,13 @@ import products from '../../../api/admin/products'
 import { demoCatalog, demoMedia } from '../../../server/demo-catalog'
 import { createOrder } from '../../../server/orders'
 import { auth } from '../../config/firebase'
+import { PRODUCT_CATEGORIES } from '../../constants/categories'
 import { createSeedCatalog } from '../../data/catalog'
 import { productDocument } from '../../data/documents'
 import { listCatalog, getCatalogEntry, listOrders, loadAnalytics } from '../../services/admin-data'
 import { createProduct } from '../../services/product.service'
 import type { Product } from '../../types'
+import { normalizeSearchText } from '../../utils/search.utils'
 import type { ProductRevision } from '../../services/admin-data'
 import { checkoutFixture } from '../fixtures/checkout.fixture'
 
@@ -62,6 +64,52 @@ const fixture = (suffix: string) => {
   return { ...createSeedCatalog()[0], id, name, nameNormalized: name.toLowerCase(), stock: 5 }
 }
 describe('admin claims, catalog, order endpoint and verified images', () => {
+  it('combines every catalog category, visibility and name prefix on server queries', async () => {
+    const categories = Object.values(PRODUCT_CATEGORIES)
+    const seed = createSeedCatalog()
+    const samples = categories.flatMap((category) => {
+      const draft = seed.find((item) => item.category === category)
+      if (!draft) throw new Error('Missing catalog fixture')
+      return [true, false].map((active) => {
+        const id = 'admin-filter-' + category + '-' + active
+        const name = '000 Álbum de prueba ' + category
+        fixtureIds.add(id)
+        return { ...draft, id, name, nameNormalized: normalizeSearchText(name), active }
+      })
+    })
+    await Promise.all(samples.map(createProduct))
+    for (const category of [undefined, ...categories]) {
+      await Promise.all(
+        [undefined, true, false].flatMap((active) =>
+          ['', '  000 ALBÚM'].map(async (search) => {
+            const { items } = await listCatalog({ category, active, search })
+            const matches = samples
+              .filter((item) => !category || item.category === category)
+              .filter((item) => active === undefined || item.active === active)
+            expect(
+              items
+                .filter((item) => samples.some(({ id }) => id === item.id))
+                .map(({ id }) => id)
+                .sort(),
+            ).toEqual(matches.map(({ id }) => id).sort())
+            expect(
+              items.every(
+                (item) =>
+                  (!category || item.category === category) &&
+                  (active === undefined || item.active === active),
+              ),
+            ).toBe(true)
+          }),
+        ),
+      )
+    }
+    expect(
+      await listCatalog({ category: 'comics', active: true, search: '999 sin coincidencias' }),
+    ).toEqual({
+      items: [],
+      next: undefined,
+    })
+  })
   it('creates, filters, paginates and detects stale stock without overwriting it', async () => {
     const { db } = checkoutAdmin()
     const first = fixture('01')
@@ -77,6 +125,11 @@ describe('admin claims, catalog, order endpoint and verified images', () => {
       result.next,
     )
     expect(next.items).toHaveLength(1)
+    expect(next.next).toBeUndefined()
+    expect(new Set([...result.items, ...next.items].map((item) => item.id)).size).toBe(13)
+    await expect(
+      listCatalog({ search: 'Fixture admin', category: 'comics', active: false }, result.next),
+    ).rejects.toMatchObject({ code: 'invalid-cursor' })
     const loaded = await getCatalogEntry(first.id)
     if (!loaded) throw new Error('Expected product')
     await db.collection('products').doc(first.id).update({ stock: 4 })
@@ -162,12 +215,14 @@ describe('admin claims, catalog, order endpoint and verified images', () => {
     const finish = () =>
       finalize.fetch(request('/api/admin/uploads/finalize', 'POST', { id: signature.id }))
     expect((await finish()).status).toBe(404)
-    const payload = new FormData()
-    payload.set('file', new Blob([file], { type: 'image/png' }), 'fixture.png')
     expect(
       (
         await demoMedia(
-          new Request('http://localhost' + signature.url, { method: 'POST', body: payload }),
+          new Request('http://localhost' + signature.url, {
+            method: 'PUT',
+            headers: { 'content-type': 'image/png' },
+            body: file,
+          }),
         )
       ).status,
     ).toBe(204)
@@ -176,13 +231,33 @@ describe('admin claims, catalog, order endpoint and verified images', () => {
       finishUpload(db, demoCatalog, 'other-administrator', { id: signature.id }),
     ).rejects.toMatchObject({ code: 'upload-not-found' })
     await expect(
+      finishUpload(db, demoCatalog, uid, { id: signature.id }, { productId: 'other-product' }),
+    ).rejects.toMatchObject({ code: 'permission-denied' })
+    await expect(
+      beginUpload(db, demoCatalog, uid, metadata, { productId: 'other-product' }),
+    ).rejects.toMatchObject({ code: 'permission-denied' })
+    const publishUnverified = vi.fn()
+    await expect(
+      finishUpload(
+        db,
+        {
+          ...demoCatalog,
+          readStaged: async () => new Uint8Array(file.byteLength),
+          publish: publishUnverified,
+        },
+        uid,
+        { id: signature.id },
+      ),
+    ).rejects.toMatchObject({ code: 'image-metadata-mismatch' })
+    expect(publishUnverified).not.toHaveBeenCalled()
+    await expect(
       finishUpload(
         db,
         {
           ...demoCatalog,
           publish: async (...args) => {
             await demoCatalog.publish(...args)
-            throw new Error('Simulated interruption after copy')
+            throw new Error('Simulated interruption after publication')
           },
         },
         uid,
@@ -190,14 +265,15 @@ describe('admin claims, catalog, order endpoint and verified images', () => {
       ),
     ).rejects.toThrow('Simulated interruption')
     expect((await db.collection('catalogMedia').doc(signature.id).get()).get('url')).toBeUndefined()
-    const finalized = await finish()
-    expect(finalized.status).toBe(200)
+    const [finalized, concurrent] = await Promise.all([finish(), finish()])
+    expect([finalized.status, concurrent.status]).toEqual([200, 200])
     const media = await finalized.json()
+    expect(await concurrent.json()).toEqual(media)
     expect(await (await finish()).json()).toEqual(media)
     const fake = fixture('media-denied')
     const claimed = {
       url: media.url,
-      storageKey: 'catalog/managed/' + crypto.randomUUID(),
+      storageKey: 'published/' + crypto.randomUUID() + '-' + '0'.repeat(64) + '.webp',
       alt: 'No verificada',
     }
     await expect(createProduct({ ...fake, images: [claimed] })).rejects.toMatchObject({
@@ -217,4 +293,30 @@ describe('admin claims, catalog, order endpoint and verified images', () => {
     ).toBe(200)
     expect((await getCatalogEntry(item.id))?.product.images).toHaveLength(4)
   })
+  it('rejects expired intents and bounds presigning per administrator', async () => {
+    const { db } = checkoutAdmin()
+    const operator = 'quota-' + crypto.randomUUID()
+    const metadata = {
+      mime: 'image/png',
+      size: 3,
+      checksum: createHash('sha256').update('abc').digest('base64'),
+      productId: 'quota-fixture',
+    }
+    const { beginUpload } = await import('../../../server/catalog-uploads')
+    const slots = await Promise.all(
+      Array.from({ length: 12 }, () => beginUpload(db, demoCatalog, operator, metadata)),
+    )
+    await expect(beginUpload(db, demoCatalog, operator, metadata)).rejects.toMatchObject({
+      code: 'upload-rate-limit',
+    })
+    await db
+      .collection('catalogMedia')
+      .doc(slots[0].id)
+      .update({ expiresAt: Date.now() - 600000 })
+    await expect(
+      finishUpload(db, demoCatalog, operator, { id: slots[0].id }),
+    ).rejects.toMatchObject({
+      code: 'upload-expired',
+    })
+  }, 30000)
 })

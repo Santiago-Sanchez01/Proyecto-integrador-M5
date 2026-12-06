@@ -3,14 +3,24 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CopyObjectCommand, GetObjectCommand, HeadObjectCommand } from '@aws-sdk/client-s3'
 import type { UploadFields } from '../../../server/catalog-uploads'
 import { s3Catalog } from '../../../server/s3-catalog'
-const { send } = vi.hoisted(() => ({ send: vi.fn() }))
+const { send, createClient, credentialsProvider } = vi.hoisted(() => ({
+  send: vi.fn(),
+  createClient: vi.fn(),
+  credentialsProvider: vi.fn(() => vi.fn()),
+}))
 vi.mock('@aws-sdk/client-s3', async (original) => ({
   ...(await original<typeof import('@aws-sdk/client-s3')>()),
   S3Client: class {
     send = send
+
+    constructor(config: unknown) {
+      createClient(config)
+    }
   },
 }))
-vi.mock('@vercel/oidc-aws-credentials-provider', () => ({ awsCredentialsProvider: () => vi.fn() }))
+vi.mock('@vercel/oidc-aws-credentials-provider', () => ({
+  awsCredentialsProvider: credentialsProvider,
+}))
 const source = 'catalog/staging/a'
 const target = 'catalog/managed/a'
 const version = { etag: '"source"', versionId: 'source+1' }
@@ -39,8 +49,11 @@ function data(parts: number[][]) {
 }
 beforeEach(() => {
   send.mockReset()
+  createClient.mockClear()
+  credentialsProvider.mockClear()
   vi.stubEnv('VERCEL_ENV', 'production')
   vi.stubEnv('VITE_CATALOG_UPLOADS_ENABLED', 'true')
+  vi.stubEnv('AWS_CATALOG_REGION', undefined)
   vi.stubEnv('AWS_REGION', 'us-east-1')
   vi.stubEnv('AWS_CATALOG_BUCKET', 'catalog-test-fixture')
   vi.stubEnv('AWS_CATALOG_ROLE_ARN', 'arn:aws:iam::000000000000:role/catalog-fixture')
@@ -56,6 +69,28 @@ describe('versioned S3 catalog adapter', () => {
     vi.stubEnv('VERCEL_ENV', 'preview')
     expect(() => s3Catalog()).toThrow('uploads-unavailable')
     expect(send).not.toHaveBeenCalled()
+  })
+  it('uses the configured catalog region for S3 and STS, with the legacy region as a fallback', () => {
+    s3Catalog()
+    expect(createClient).toHaveBeenLastCalledWith(expect.objectContaining({ region: 'us-east-1' }))
+    vi.stubEnv('AWS_CATALOG_REGION', 'us-east-2')
+    s3Catalog()
+    expect(createClient).toHaveBeenLastCalledWith(expect.objectContaining({ region: 'us-east-2' }))
+    expect(credentialsProvider).toHaveBeenLastCalledWith({
+      roleArn: 'arn:aws:iam::000000000000:role/catalog-fixture',
+      clientConfig: { region: 'us-east-2' },
+    })
+  })
+  it('rejects missing or malformed regions before constructing AWS clients', () => {
+    for (const region of ['', ' us-east-2', 'https://example.test', 'us-east']) {
+      vi.stubEnv('AWS_CATALOG_REGION', region)
+      expect(() => s3Catalog()).toThrow('uploads-unavailable')
+    }
+    vi.stubEnv('AWS_CATALOG_REGION', undefined)
+    vi.stubEnv('AWS_REGION', undefined)
+    expect(() => s3Catalog()).toThrow('uploads-unavailable')
+    expect(createClient).not.toHaveBeenCalled()
+    expect(credentialsProvider).not.toHaveBeenCalled()
   })
   it('reads checksum and source version, maps missing objects and propagates unexpected AWS errors', async () => {
     const storage = s3Catalog()

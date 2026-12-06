@@ -4,7 +4,12 @@ import type { DecodedIdToken } from 'firebase-admin/auth'
 import { adminHandler } from '../../../server/admin-handler'
 import { checkoutAdmin } from '../../../server/firebase-admin'
 import { OrderError } from '../../../server/order-errors'
+import { r2Catalog } from '../../../server/r2-catalog'
+import presign from '../../../api/admin/uploads/presign'
+import finalize from '../../../api/admin/uploads/finalize'
+
 vi.mock('../../../server/firebase-admin', () => ({ checkoutAdmin: vi.fn() }))
+vi.mock('../../../server/r2-catalog', () => ({ r2Catalog: vi.fn() }))
 const verify = vi.fn()
 vi.mocked(checkoutAdmin).mockImplementation(
   () =>
@@ -59,4 +64,34 @@ describe('admin API authorization', () => {
     expect(await last.json()).toEqual({ code: 'admin-unavailable' })
     expect((await handle(new Request('http://localhost/api/admin/order-status'))).status).toBe(405)
   })
+})
+
+it.each([
+  ['presign', presign.fetch],
+  ['finalize', finalize.fetch],
+] as const)('blocks the %s route on the server without touching storage', async (route, handle) => {
+  const send = () =>
+    handle(
+      new Request('http://localhost/api/admin/uploads/' + route, {
+        method: 'POST',
+        headers: { authorization: 'Bearer a.b.c', 'content-type': 'application/json' },
+        body: '{}',
+      }),
+    )
+  vi.stubEnv('VERCEL_ENV', 'production')
+  vi.stubEnv('FIREBASE_CHECKOUT_USE_EMULATORS', undefined)
+  vi.stubEnv('VITE_CATALOG_UPLOADS_ENABLED', 'false')
+  vi.stubEnv('CATALOG_UPLOAD_SMOKE_TARGET', undefined)
+  verify.mockResolvedValue({ uid: 'operator', admin: true })
+  try {
+    const disabled = await send()
+    expect(disabled.status).toBe(503)
+    expect(await disabled.json()).toEqual({ code: 'uploads-unavailable' })
+    vi.stubEnv('VITE_CATALOG_UPLOADS_ENABLED', 'true')
+    vi.stubEnv('CATALOG_UPLOAD_SMOKE_TARGET', 'other-operator:seed-comic-mafalda')
+    expect((await send()).status).toBe(503)
+    expect(r2Catalog).not.toHaveBeenCalled()
+  } finally {
+    vi.unstubAllEnvs()
+  }
 })

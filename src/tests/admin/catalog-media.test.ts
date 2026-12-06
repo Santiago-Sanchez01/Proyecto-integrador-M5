@@ -2,8 +2,7 @@
 import { createHash } from 'node:crypto'
 import sharp from 'sharp'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import media from '../../../api/catalog-media/[name]'
-import { serveCatalogMedia } from '../../../server/catalog-media'
+import media from '../../../api/catalog-media'
 import { OrderError } from '../../../server/order-errors'
 import { PUBLISHED_IMAGE_LIMIT } from '../../utils/catalog-image'
 
@@ -30,8 +29,8 @@ beforeEach(() => {
 })
 
 describe('published catalog media endpoint', () => {
-  it.each([path, path + '?name=' + name])('serves the canonical file at %s', async (target) => {
-    const result = await media.fetch(request(target))
+  it('serves the canonical file from the public path', async () => {
+    const result = await media.fetch(request(path))
     expect(readPublished).toHaveBeenCalledExactlyOnceWith('published/' + name)
     expect(result.status).toBe(200)
     expect(Buffer.from(await result.arrayBuffer())).toEqual(image)
@@ -44,7 +43,7 @@ describe('published catalog media endpoint', () => {
   })
 
   it('returns the representation headers on HEAD without returning its bytes', async () => {
-    const response = await media.fetch(request(path + '?name=' + name, 'HEAD'))
+    const response = await media.fetch(request(path, 'HEAD'))
     expect(response.status).toBe(200)
     expect(response.headers.get('content-type')).toBe('image/webp')
     expect(response.headers.get('content-length')).toBe(String(image.byteLength))
@@ -52,6 +51,7 @@ describe('published catalog media endpoint', () => {
   })
 
   it.each([
+    path + '?name=' + name,
     path + '?name=' + id + '-' + 'f'.repeat(64) + '.webp',
     path + '?name=' + name + '&name=' + name,
     path + '?name=' + name + '&other=1',
@@ -75,9 +75,8 @@ describe('published catalog media endpoint', () => {
     },
   )
 
-  it('keeps query strings disabled when the Vercel route adapter is not used', async () => {
-    const handler = serveCatalogMedia(() => ({ readPublished }))
-    expect((await handler(request(path + '?name=' + name))).status).toBe(404)
+  it('rejects direct access to the rewrite destination', async () => {
+    expect((await media.fetch(request('/api/catalog-media'))).status).toBe(404)
     expect(readPublished).not.toHaveBeenCalled()
   })
 

@@ -122,3 +122,408 @@ El pedido fue preparar AWS, verificar la cuenta administrativa propuesta, reforz
 - Tras la verificación del correo por el titular, Firebase confirmó el UID autorizado y `emailVerified: true`. La identidad de aprovisionamiento, separada del runtime de checkout, sincronizó el perfil de Firestore y asignó únicamente el claim `admin: true`, preservando los demás claims. La lectura posterior confirmó el claim y el rol del perfil.
 - Se dejó preparada la publicación independiente del panel con la subida deshabilitada por defecto en la interfaz y en el backend. La publicación y la configuración de AWS quedaron pendientes. El [procedimiento de aprovisionamiento](admin-provisioning.md) incluye renovación de sesión y revocación.
 - Pasaron 454 pruebas unitarias en 40 suites, 16 pruebas de emulador en 4 suites, formato, TypeScript, lint y build. Sigue el aviso de tamaño del chunk de Firebase Web.
+
+## Validación OIDC y preparación de S3 en Ohio · 4 de diciembre de 2026
+
+- El Project Owner autorizó exclusivamente la creación del proveedor OIDC de Vercel Production. Se comprobó la sesión temporal con STS, el proyecto Vercel con issuer de equipo, el documento público de descubrimiento y las claves públicas. El issuer fue `https://oidc.vercel.com/santiago-sanchez01`, la audiencia `https://vercel.com/santiago-sanchez01` y el sujeto esperado `owner:santiago-sanchez01:project:proyecto-integrador-m5:environment:production`. El sujeto queda para la prueba del rol con el token de runtime.
+- AWS aceptó el único intento de `CreateOpenIDConnectProvider`. La lectura posterior confirmó el issuer y la audiencia. La denegación prevista a partir de la documentación de SCP no se manifestó en esa llamada. La cuenta continuó en Free Tier con USD 100 de crédito, vencimiento del plan informado el 4 de junio de 2027 y sin cambios de facturación ni activación de funciones avanzadas.
+- Se agregó `AWS_CATALOG_REGION` para configurar S3 y STS sin fijar la región en el código. Se preservó `AWS_REGION` como respaldo y se probaron la prioridad, el rechazo de valores inválidos y la firma del POST para Ohio con credenciales simuladas. El flujo de verificación de imágenes y copia condicional se mantuvo.
+- El [plan de infraestructura](aws-catalog-media.md) documenta el rol federado acotado, S3 privado y versionado, CORS, OAC y la validación pendiente de STS desde Vercel. El proveedor fue el único recurso creado. S3, CloudFront, claves, configuración de Vercel y publicación quedaron pendientes.
+- Pasaron 11 pruebas específicas de medios y la suite completa de 456 pruebas en 40 archivos. Formato, TypeScript, lint, build y `git diff --check` aprobaron. El build conservó el aviso de tamaño del chunk de Firebase Web.
+
+## Aprovisionamiento AWS parcial · 4 de diciembre de 2026
+
+- El Project Owner aprobó el rol, bucket, lifecycle de staging, CloudFront con OAC y alertas económicas. Se verificó con STS la cuenta y se reutilizó el proveedor OIDC. Se creó el rol con confianza exacta de Vercel Production y una política inline acotada a los dos prefijos. El simulador confirmó los permisos de lectura y escritura previstos y la denegación de listado, borrado, lectura de versiones publicadas y acceso fuera de los prefijos.
+- Se creó el bucket de Ohio con Block Public Access, SSE-S3, Object Ownership, versionado, CORS y lifecycle de cuarentena. Una preflight obtuvo HTTP 200 para el origen oficial y 403 para un origen ajeno. Un HEAD público a una clave inexistente devolvió 403. No se escribieron objetos.
+- CloudFront aceptó la política de cabeceras. `CreateDistribution` rechazó el intento con `AccessDenied` y exigió verificar la cuenta con AWS Support. Se detuvo el aprovisionamiento antes de OAC y AWS Budgets. Se preservaron los recursos creados. No se generaron claves.
+- TypeScript, lint y build aprobaron. Pasaron 456 pruebas unitarias en 40 archivos y 16 casos de emuladores Firebase en 4 archivos. npm audit devolvió 0 vulnerabilidades y no quedaron scripts de instalación sin revisar. El chunk Firebase Web, separado por la configuración existente de Vite, midió 739,14 kB minificados y 185,47 kB gzip. Se mantuvo la configuración de bundling.
+- Se consolidó el ejemplo de configuración para Ohio y se documentaron la validación pendiente del runtime, la publicación y el rollback. Firebase y Vercel Production quedaron intactos. No se hicieron commits ni push.
+
+## Migración a Cloudflare R2 · 6 de diciembre de 2026
+
+### Prompt recibido
+
+<details>
+<summary>Texto de la solicitud</summary>
+
+```text
+# COMIC VAULT — Milestone 08: Cloudflare R2 Migration & Production Integration
+
+## 1. Role and objective
+
+Act as a Senior Full Stack Engineer, Cloud Architect, Security Engineer and QA Engineer responsible for completing the cloud storage integration of COMIC VAULT.
+
+Continue working on the existing repository. Preserve its architecture, design system, business logic, security controls, TypeScript strictness and established development conventions.
+
+Execute this milestone autonomously in consolidated phases. Avoid unnecessary microsteps and interruptions. Request approval only for sensitive operations, external infrastructure changes, production mutations, destructive actions, commits, pushes or deployments.
+
+## 2. Project context
+
+COMIC VAULT is an educational e-commerce application built with:
+
+- React 18, TypeScript, Vite and Tailwind CSS.
+- React Router.
+- Context API and useReducer.
+- Firebase Authentication and Firestore.
+- Firebase Admin SDK.
+- Vercel Serverless Functions.
+- Vitest, React Testing Library and Firebase Emulator Suite.
+
+The original architecture used AWS S3, presigned POST uploads, CloudFront and Vercel OIDC.
+
+AWS suspended the account due to an administrative identity and payment verification process. CloudFront provisioning was blocked.
+
+The project owner has explicitly decided to migrate the storage integration to Cloudflare R2 to avoid further development delays.
+
+This is an architectural adaptation, not a claim that R2 is identical to AWS S3 or that the academic substitution has already been approved.
+
+## 3. Infrastructure already provisioned
+
+Cloudflare R2 is active.
+
+Bucket configuration:
+
+- Bucket: comic-vault-catalog
+- Location: Eastern North America (ENAM)
+- Storage class: Standard
+- Public access: Disabled
+- Public development URL: Disabled
+- Custom domains: None
+
+CORS configuration:
+
+- Allowed origin: https://proyecto-integrador-m5.vercel.app
+- Allowed method: PUT
+- Allowed header: Content-Type
+- Exposed header: ETag
+- Max age: 3600 seconds
+
+Lifecycle configuration:
+
+- Rule: cleanup-staging-uploads
+- Prefix: staging/
+- Action: Delete objects
+- Intended expiration: 1 day
+- Default multipart abort rule preserved.
+
+An Account API Token has been created by the project owner. Verify its intended scope is Object Read & Write restricted to comic-vault-catalog without exposing credential values.
+
+Server-side environment variables:
+
+- R2_ACCOUNT_ID
+- R2_ACCESS_KEY_ID
+- R2_SECRET_ACCESS_KEY
+- R2_BUCKET_NAME
+
+The owner will populate these variables in the local environment.
+
+Never print, expose, commit or transmit credential values in reports, logs or prompts.
+
+## 4. Phase A — Repository audit
+
+Before modifying anything:
+
+- Inspect git status, branch, latest commits and uncommitted changes.
+- Preserve existing work, including previous AWS hardening changes.
+- Review current storage adapters, API handlers, upload contracts, product image editor, Firebase security rules, tests and documentation.
+- Inspect existing AWS-specific dependencies and environment variables.
+- Identify reusable components and provider-specific assumptions.
+- Establish the current test, build, lint and security baseline.
+- Review current official Cloudflare R2 documentation and its S3 compatibility matrix.
+
+Do not assume previously reported test counts or implementation details remain unchanged.
+
+Do not discard existing changes, reset branches or rewrite Git history.
+
+## 5. Phase B — Storage provider architecture
+
+Implement a maintainable storage abstraction without unnecessary overengineering.
+
+Reuse the existing AWS SDK S3 client wherever supported by Cloudflare R2.
+
+Configure the R2 client with:
+
+- Region: auto
+- Endpoint: https://ACCOUNT_ID.r2.cloudflarestorage.com
+- Bucket name from server-side environment variables.
+- Restricted R2 access credentials.
+
+Do not include the bucket name twice in the endpoint.
+
+Keep storage credentials exclusively on the server.
+
+Preserve the existing AWS implementation in Git history and retain reusable provider-independent logic. Determine whether retaining an inactive AWS adapter is justified or introduces unnecessary maintenance.
+
+Remove obsolete dependencies only after verifying they are no longer required.
+
+Document all compatibility differences and decisions.
+
+## 6. Phase C — Secure presigned PUT upload flow
+
+Replace the AWS presigned POST mechanism with Cloudflare R2 presigned PUT.
+
+Preserve the existing frontend experience and administrative image editor.
+
+Required security controls:
+
+- Verify Firebase ID tokens server-side, including revocation checks.
+- Require the administrator custom claim.
+- Validate upload intent ownership and product association.
+- Generate unpredictable server-controlled object keys.
+- Restrict upload destinations to staging/.
+- Use a 300-second URL expiration.
+- Allow JPEG, PNG and WebP only.
+- Enforce a maximum accepted image size of 5 MiB.
+- Validate MIME type, actual file content and image dimensions.
+- Preserve SHA-256 integrity verification.
+- Reject malformed, animated or unsupported images.
+- Preserve existing image decoder limits and resource protections.
+- Strip unnecessary sensitive image metadata where feasible.
+- Prevent unauthorized object references in Firestore.
+
+Do not assume presigned PUT provides the same content-length-range guarantees as presigned POST.
+
+Investigate supported signed headers and enforceable size restrictions. Document residual oversized-upload and storage-abuse risks. Implement bounded server-side reads, upload intent quotas or other appropriate mitigations.
+
+If stronger upload restrictions cannot be preserved, propose a secure alternative before weakening the existing security contract.
+
+Review the required CORS headers. Do not broaden the production origin policy unnecessarily.
+
+## 7. Phase D — Secure finalization and publication
+
+Review the previous AWS implementation, particularly object versioning and conditional copy guarantees.
+
+Do not assume R2 provides equivalent versioning or conditional copy behavior.
+
+Design finalization so the exact bytes validated by the server are the bytes published.
+
+Prefer publishing from the bounded, validated server-side buffer or a safely re-encoded derivative rather than copying a mutable staging object after validation.
+
+Requirements:
+
+- Verify upload intent ownership and authorization.
+- Validate the uploaded object size before and during reads.
+- Compute SHA-256 over the actual bytes.
+- Decode and validate image content.
+- Publish to an immutable or content-addressed key under published/.
+- Prevent staging replacement and time-of-check/time-of-use vulnerabilities.
+- Ensure safe retries and idempotent finalization.
+- Prevent unintended overwrites.
+- Persist only validated published image references.
+- Preserve staging lifecycle cleanup.
+
+Review R2 conditional operation support and test the actual guarantees.
+
+Do not weaken security simply to achieve API compatibility.
+
+## 8. Phase E — Image delivery
+
+Keep the R2 bucket private.
+
+Do not enable r2.dev public access or purchase a custom domain.
+
+Implement an appropriate Vercel server-side delivery mechanism for published catalog images.
+
+Requirements:
+
+- Only published/ objects may be served.
+- Never expose staging/ objects.
+- Prevent arbitrary object key access and path traversal.
+- Serve validated image content types only.
+- Apply appropriate cache headers for immutable images.
+- Include X-Content-Type-Options: nosniff.
+- Return controlled 404 and error responses.
+- Avoid unnecessary Firestore reads for every image request.
+- Preserve existing placeholder and legacy image compatibility.
+- Ensure no storage credentials or signed upload URLs are exposed through image delivery.
+
+Review Vercel function response limits, execution limits, bandwidth and caching behavior.
+
+If the existing 5 MiB image limit conflicts with Vercel delivery constraints, implement an appropriate bounded image optimization strategy or propose an alternative before proceeding.
+
+Do not introduce a paid service without explicit approval.
+
+## 9. Phase F — Pending admin filter regression
+
+Investigate the previously reported production error in /admin/products when combining the Cómics category with the Activo status.
+
+- Reproduce the issue.
+- Capture the original Firestore error.
+- Review product service query combinations.
+- Compare declared indexes with deployed production indexes using read-only inspection where available.
+- Validate category, active status, search and pagination combinations.
+- Verify empty states and retry behavior.
+- Add regression tests.
+
+Do not assume the missing composite index hypothesis is confirmed.
+
+Prepare any necessary index deployment separately and request approval before modifying production Firebase resources.
+
+## 10. Phase G — Testing and security
+
+Expand automated coverage for:
+
+- R2 configuration validation.
+- Missing credentials and controlled errors.
+- Authentication and authorization.
+- Presigned PUT generation.
+- Expired upload intents.
+- Invalid MIME types.
+- Oversized files.
+- Corrupted and malformed images.
+- Image decoder resource limits.
+- Checksum mismatches.
+- Staging replacement attacks.
+- Concurrent and repeated finalization.
+- Immutable publication.
+- Unauthorized object references.
+- Private bucket access.
+- Published image delivery.
+- Staging access rejection.
+- CORS behavior.
+- Existing product CRUD workflows.
+- Admin filtering regression.
+- Cart, checkout, orders and authentication regressions.
+
+Run all applicable project scripts for:
+
+- Formatting.
+- Type checking.
+- ESLint.
+- Unit and integration tests.
+- Firebase emulator tests.
+- Coverage.
+- Production build.
+- Dependency audit.
+- Git diff validation.
+
+Use mocks for automated tests and keep them independent from production infrastructure.
+
+Do not fabricate successful tests or coverage metrics.
+
+## 11. Phase H — Documentation and academic defense
+
+Update the README, environment example, architecture documentation, release documentation and AI development log.
+
+Create:
+
+docs/adr/001-cloud-storage-provider.md
+
+Include:
+
+- Original AWS S3 requirement.
+- Administrative account suspension.
+- CloudFront provisioning blocker.
+- Alternatives considered.
+- Reasons for choosing Cloudflare R2.
+- S3 API compatibility and limitations.
+- Presigned POST versus presigned PUT.
+- Security implications and mitigations.
+- Cost considerations.
+- Migration and rollback strategy.
+- Actual test results.
+- Remaining limitations.
+- Academic rubric deviation and pending acceptance.
+
+Do not include private account verification documents, sensitive AWS correspondence, credentials or personal information.
+
+Update docs/ai-development-log.md with the actual migration prompt, architectural decisions, findings and lessons learned. Do not invent student reflections or claim unperformed validation.
+
+Prepare release documentation for v0.6.0, but do not publish or tag the release yet.
+
+## 12. Phase I — Production integration preparation
+
+Prepare the exact Vercel environment variable requirements.
+
+Use production-only scope for R2 credentials.
+
+Do not expose them through VITE_ variables or frontend bundles.
+
+Prepare a controlled production smoke test covering:
+
+- R2 connectivity.
+- Restricted bucket access.
+- Administrator authentication.
+- Unauthorized upload rejection.
+- Presigned PUT upload.
+- Image finalization.
+- Image delivery.
+- Product image persistence.
+- Product detail rendering.
+- Admin filtering.
+- Mobile responsiveness.
+- Existing checkout and order functionality.
+
+Prepare rollback instructions and identify any AWS environment variables that can eventually be removed.
+
+Do not modify Vercel environment variables, deploy, upload real objects, delete cloud resources, modify production Firestore or create billable resources without explicit approval.
+
+## 13. Final deliverable
+
+Execute all safe local implementation, documentation and testing tasks in this session.
+
+At the end, provide a consolidated report in Spanish containing:
+
+1. Initial repository state.
+2. Architectural decisions.
+3. Files created and modified.
+4. Implemented upload and publication flow.
+5. Security controls and compatibility limitations.
+6. Admin filter diagnosis and resolution status.
+7. Actual test results and coverage comparison.
+8. Build and dependency audit results.
+9. Environment variables required.
+10. External infrastructure changes still required.
+11. Production deployment and rollback plan.
+12. Remaining risks and blockers.
+13. Recommended semantic commits.
+14. Estimated remaining work before release v0.6.0.
+
+Do not commit, push, deploy or publish the release until the project owner approves the final report.
+
+Prioritize completing the milestone efficiently without sacrificing security, maintainability or academic transparency.
+
+Begin with the repository audit and proceed autonomously through all safe local phases.
+```
+
+</details>
+
+### Decisiones y resultados
+
+- La base fue `main` en `e7565cd`, con cambios locales de AWS y BUG-001. Se conservaron el adaptador AWS histórico y sus pruebas. Las rutas de carga pasaron a R2. El SDK ahora usa PUT con tipo y longitud firmados. El token se validará desde el panel de Cloudflare como Object Read & Write limitado al bucket.
+- La finalización usa GET condicionado por ETag, lectura acotada, SHA-256, decodificación y re-encode WebP de hasta 4 MiB. El backend publica esos bytes con escritura condicional y nombre que incorpora su hash. La cuota transaccional limita intenciones por administrador. Se mantiene entrega en Vercel sin lecturas a Firestore por imagen, con caché inmutable y bucket privado.
+- El 6 de diciembre Firestore volvió a devolver `FAILED_PRECONDITION` para categoría sola y para Cómics + Activo. Siguen seis índices `READY`. Los dos que faltan están declarados localmente y requieren aprobación independiente. Los cuatro filtros de pedidos respondieron HTTP 200.
+- Las lecturas R2 no superaron el handshake TLS desde Node ni desde curl en Windows. No se pudo validar en vivo el scope, CORS o lifecycle. No se subieron ni se borraron objetos. La firma y las condiciones observadas en pruebas locales no verifican el comportamiento remoto.
+- La auditoría detectó avisos en `cross-spawn`, `minimatch` y `websocket-driver` ya presentes en la base. Se simuló y aplicó la actualización compatible del lockfile sin ejecutar scripts de instalación. Producción conservó sus reglas, índices, recursos y variables. No hubo commits ni push.
+
+### Controles
+
+Chrome con Firebase Emulator aprobó a 393, 768 y 1440 px sin desborde global. Se verificaron protección de rutas, filtros, búsqueda por prefijo, vacío, limpieza, paginación en ambas direcciones, filtros de pedidos e indicadores del dashboard con datos de prueba.
+
+| Control                                                 | Resultado                                                                                                                                                                                         |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Base                                                    | 457 pruebas en 40 archivos. 67,13 % de líneas y 62,10 % de ramas.                                                                                                                                 |
+| Candidato                                               | 463 pruebas en 42 archivos. 68,81 % de líneas y 62,79 % de ramas.                                                                                                                                 |
+| Cobertura por módulo                                    | Adaptador R2, 97,82 % de líneas y 92,15 % de ramas. Entrega, 94,73 % de líneas y 95,65 % de ramas.                                                                                                |
+| Firebase Emulator                                       | 18 pruebas en cuatro archivos. Se cubrieron cuotas, expiración, idempotencia, asociación por producto y rechazo de referencias ajenas. El emulador no exige los índices compuestos de producción. |
+| Formato, TypeScript, ESLint, build y `git diff --check` | Aprobados. Vite conservó el aviso del chunk de Firebase Web de 739,14 kB minificado. La búsqueda de marcadores de R2, S3 y Firebase Admin en el bundle público no obtuvo coincidencias.           |
+| Dependencias                                            | `npm audit` devolvió cero vulnerabilidades y no quedaron scripts de instalación para revisar.                                                                                                     |
+
+## Validación de salida y preparación de Production · 6 de diciembre de 2026
+
+- El titular aprobó la implementación local de R2 de forma provisional. Autorizó como única mutación remota dos índices compuestos de `products` en `comic-vault-ecomerce`. Se crearon `CICAgNiav4AK` y `CICAgNjpgYIK`. Ambos quedaron `READY` y se preservaron los seis anteriores. Las 18 combinaciones de categoría, estado y prefijo devolvieron HTTP 200 en la repetición final. Cómics activos paginó 12 más 3 sin superposición. No se publicó el hotfix de interfaz.
+- Se compararon Node, curl con Schannel y AWS SDK en la ruta de solo lectura. El endpoint de R2 resolvió DNS y conectó TCP 443, pero respondió con alerta TLS 40 antes de mostrar un certificado. El fallo se reprodujo fuera del sandbox. El control HTTPS contra Cloudflare respondió y su fecha difirió dos segundos. Quedan pendientes la coincidencia exacta del hostname y la jurisdicción del panel, el diagnóstico de la ruta y las comprobaciones de acceso, privacidad y CORS de R2. El [ADR](adr/001-cloud-storage-provider.md) registra los errores y el comando de Git Bash.
+- Se agregó una barrera de Vite verificada con importaciones cliente de `server/` y `api/` rechazadas y acceso SSR permitido. El BFF quedó con un alcance opcional de smoke por UID y SKU que prevalece sobre la bandera de activación. El escaneo no halló los valores locales R2 en archivos del árbol, historial, build ni logs. El build no generó mapas fuente ni incluyó marcadores de los módulos del servidor.
+- Pasaron 464 pruebas unitarias en 42 archivos y 18 de Firebase Emulator en cuatro archivos. Cobertura de líneas 68,85 % y de ramas 62,77 %. Aprobaron formato, TypeScript, ESLint, build y `git diff --check`. La auditoría devolvió cero vulnerabilidades y cero scripts de instalación sin revisar. El build conservó el aviso de Firebase Web.
+- El [runbook de v0.6.0](release-v0.6.0.md) prepara un deployment con subidas bloqueadas, un smoke temporal acotado, restauración de la referencia de prueba y rollback que conserva entrega R2. No hubo uploads, cambios de documentos, despliegues, modificaciones de variables, commits ni push.
+
+## R2 restablecido y preparación de publicación · 6 de diciembre de 2026
+
+- El titular corrigió `R2_ACCOUNT_ID` usando el hostname que muestra el panel para la API S3. La repetición independiente dio DNS y TCP válidos, TLS 1.3 y 1.2 autorizados y HTTP 200 para HEAD y listado autenticados. El HEAD anónimo devolvió HTTP 400. El preflight de Production devolvió HTTP 204 para PUT y `Content-Type` sin comodín, y el ajeno HTTP 403. El listado de `published/` no encontró objetos. Se verificó también que el diagnóstico de un ID con formato inválido termina antes de hacer llamadas de red. El permiso de escritura, el alcance total del token, la privacidad de `r2.dev` y la política de lifecycle quedan para el panel y el smoke.
+- Se añadieron pruebas de presign y finalize con bandera apagada y administradores ajenos al alcance de smoke. Las rutas bloquearon las solicitudes sin construir el cliente R2. La suite final con cobertura aprobó 466 pruebas en 42 archivos, con 69,12 % de líneas y 62,86 % de ramas. Pasaron además 18 pruebas del emulador en cuatro archivos. Una ejecución paralela anterior tuvo una colisión en la carpeta de cobertura. La corrida final produjo el informe completo.
+- Se verificó en lectura pública que `seed-comic-mafalda` está activo y conserva un placeholder. El [runbook](release-v0.6.0.md) identifica las variables de Production, el comando de solo reglas, la prueba de SHA-256 y expiración, el restore de las imágenes del producto y el rollback con entrega R2. No hubo escrituras, subidas, cambios de infraestructura, commits, push ni despliegues.
+
+## Publicación inicial autorizada · 6 de diciembre de 2026
+
+- El titular confirmó privacidad, alcance del token, lifecycle y configuración de Production. Autorizó commits, push, respaldo de reglas y la publicación inicial sin subidas. La API de Vercel confirmó repositorio y rama `main`, las cuatro variables de R2 sensibles y limitadas a Production, subidas en `false` y alcance de smoke ausente.
+- Se identificó el deployment previo `dpl_Bi4MgBHUXr9YuMbC2frrj4RMT6BZ` y se respaldó la fuente activa de Firestore `25d05385-0e32-4b4b-ac62-be8f5686f79b`. Se comprobaron ocho índices en estado `READY` antes de publicar.

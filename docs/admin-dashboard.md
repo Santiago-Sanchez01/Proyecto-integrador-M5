@@ -10,6 +10,8 @@ Las ediciones comparan la revisión exacta de Firestore y el stock que vio el ad
 
 La primera imagen es la principal. Quitar una referencia solo modifica el producto. El producto guarda hasta cuatro imágenes y los placeholders anteriores siguen funcionando. El editor reserva un SKU al abrir un formulario nuevo y guarda mediante `POST /api/admin/products`. El backend verifica el claim y valida la revisión y las referencias de imagen. Cada alta de imagen exige una intención del mismo SKU y operador. Las reglas impiden registrar referencias gestionadas por escrituras directas.
 
+El candidato v0.6.0 usa [R2 privado y PUT firmado](adr/001-cloud-storage-provider.md). El backend publica una imagen WebP validada y el panel conserva la previsualización, el progreso y los reintentos. Los índices requeridos por el catálogo administrativo se gestionan por separado en el [plan de BUG-001](admin-filters-hotfix.md).
+
 ## Pedidos
 
 El listado por estado ordena por fecha descendente, usa cursores de Firestore y muestra 12 órdenes por página. El detalle muestra importes, entrega e historial. Las transiciones usan `PATCH /api/admin/order-status`, con cuerpo exacto `{orderId, status}` y un ID token Firebase. El operador se obtiene exclusivamente del token. El historial guarda el estado anterior, el nuevo, fecha y UID. Las órdenes admiten pendiente → en proceso o cancelado, en proceso → completado o cancelado. Cancelado y completado son terminales. Un diálogo confirma la cancelación. La transacción de checkout restituye inventario y agrega una entrada de auditoría una sola vez.

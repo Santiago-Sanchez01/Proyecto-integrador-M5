@@ -6,9 +6,7 @@ Producción oficial · [Comic Vault](https://proyecto-integrador-m5.vercel.app/)
 
 La versión 0.4.0 agrega el checkout de compra simulada y el historial de pedidos. Consultá el [plan de publicación de v0.4.0](docs/release-v0.4.0.md) para conocer el estado de la infraestructura y las verificaciones pendientes.
 
-El [panel administrativo del Milestone 08](docs/admin-dashboard.md) y el [flujo de imágenes S3](docs/aws-catalog-media.md) están disponibles para validación local con emuladores. Los recursos AWS y el despliegue del panel requieren aprobación.
-
-El [candidato v0.5.0](docs/release-v0.5.0.md) reúne la secuencia de publicación, el lote de infraestructura y el plan de pruebas de producción. La versión pública sigue en v0.4.0.
+El [panel administrativo del Milestone 08](docs/admin-dashboard.md) está publicado en v0.5.0. El [candidato v0.6.0](docs/release-v0.6.0.md) prepara imágenes en Cloudflare R2 privado y se puede probar en local con emuladores sin credenciales R2. Consultá la [decisión de arquitectura](docs/adr/001-cloud-storage-provider.md), el [plan independiente de filtros](docs/admin-filters-hotfix.md) y el [registro histórico de infraestructura AWS](docs/aws-catalog-media.md).
 
 ## Desarrollo local
 

@@ -1,15 +1,19 @@
-# Candidato de publicación v0.5.0
+# Publicación v0.5.0 e integración AWS
 
-Preparado el 3 de diciembre de 2026. Destino GitHub `Santiago-Sanchez01/Proyecto-integrador-M5`, rama `main`, Firebase `comic-vault-ecomerce` y Vercel `santiago-sanchez01/proyecto-integrador-m5`. La versión pública sigue en v0.4.0, SHA `529ddc1702a03352f1ee631e8f4c0f31acbd7f47`, deployment `dpl_8Cnp7x6t5j3xj2gzFWdcrFPFoibR`. La versión del candidato local es 0.5.0 con Node 24.x y la configuración de interoperabilidad ESM de v0.4.0.
+Actualizado el 4 de diciembre de 2026. GitHub `Santiago-Sanchez01/Proyecto-integrador-M5` y Vercel `santiago-sanchez01/proyecto-integrador-m5` coinciden en `main`, SHA `e7565cd6b7587bb52d7ce6df02059bed54b5ff29`. El deployment de producción `dpl_Bi4MgBHUXr9YuMbC2frrj4RMT6BZ` está Ready y apunta a `https://proyecto-integrador-m5.vercel.app`, con funciones administrativas en Node 24. El manifiesto del commit declara v0.5.0. Firebase sigue apuntando a `comic-vault-ecomerce`.
 
-## Solicitud consolidada para infraestructura y publicación
+## Lote pendiente de integración AWS
 
-**Estado del lote:** preparado para revisión. La publicación del panel puede aprobarse por separado y mantener deshabilitadas las subidas. El lote AWS requiere identificar la cuenta autorizada, verificar el nombre exacto del bucket y el plan de CloudFront. El UID administrativo ya fue confirmado y su correo está pendiente de verificación. Este lote no incluye compras, cancelaciones de prueba, subidas reales, eliminación de objetos, cambios de plan ni contratación de servicios pagos.
+**Estado del lote:** en AWS se verificó el proveedor OIDC existente y se crearon el bucket privado en Ohio, el rol federado y la política de cabeceras. AWS requiere verificar la cuenta para crear la distribución CloudFront. OAC y las alertas de presupuesto quedaron pendientes tras detener el lote. El [plan de medios](aws-catalog-media.md) documenta la recuperación, las variables y la prueba pendiente de STS desde Vercel. El panel ya está publicado. La activación de las subidas, su prueba real y cualquier cambio de Production requieren aprobación posterior.
+
+### Secuencia original de publicación del panel
+
+Se conserva como referencia de recuperación. El estado de reglas e índices de Firebase debe consultarse por separado si se necesita validar el entorno completo.
 
 | Orden | Operación propuesta                                                                                                                                                                                                                                                                                                                                          |
 | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | 1     | Identificar cuenta y región AWS, confirmar disponibilidad del nombre, plan y estimación, y aprobar la propuesta de [medios de catálogo](aws-catalog-media.md) con trust OIDC limitado a Vercel Production, rol dedicado, bucket privado versionado, CloudFront OAC, CORS, cifrado y monitoreo. Lifecycle de borrado queda fuera hasta aprobación específica. |
-| 2     | Con la cuenta AWS aprobada, crear los recursos exactos descritos allí y cargar únicamente en Vercel Production `AWS_REGION`, `AWS_CATALOG_BUCKET`, `AWS_CATALOG_ROLE_ARN` y `AWS_CATALOG_IMAGE_ORIGIN`. Mantener las variables administrativas existentes.                                                                                                   |
+| 2     | Con la cuenta AWS aprobada, crear los recursos exactos descritos allí y cargar únicamente en Vercel Production `AWS_CATALOG_REGION`, `AWS_CATALOG_BUCKET`, `AWS_CATALOG_ROLE_ARN` y `AWS_CATALOG_IMAGE_ORIGIN`. Mantener las variables administrativas existentes.                                                                                           |
 | 3     | Guardar la versión de reglas activa y verificar que `main` siga en el SHA esperado. Publicar `firebase deploy --only firestore:rules,firestore:indexes --project comic-vault-ecomerce`. Conservar los seis índices actuales y esperar a que los dos nuevos queden `READY`. Verificar la tienda v0.4.0 con las nuevas reglas antes de cambiar el deployment.  |
 | 4     | Confirmar UID y correo verificado. Aprovisionar el claim con una identidad distinta del runtime siguiendo el [procedimiento de administración](admin-provisioning.md). Preservar claims y sincronizar perfil. Renovar sesión. Puede posponerse hasta que el panel esté Ready.                                                                                |
 | 5     | Revisar staging de cada commit, crear los commits aprobados, hacer `git push origin main` sin fuerza, y comprobar SHA, runtime Node 24, carga de binarios de `sharp` en Linux y alias del deployment automático.                                                                                                                                             |
@@ -26,7 +30,7 @@ Propuesta de commits:
 
 ### Publicación del panel independiente de AWS
 
-El dashboard, Analytics, los pedidos y la creación y edición de productos funcionan con la cuenta Firebase del backend, reglas e índices. Los placeholders existentes siguen disponibles. El panel puede publicarse antes del almacenamiento, con aprobación separada del lote y sin cambios en AWS.
+El dashboard, Analytics, los pedidos y la creación y edición de productos dependen de Firebase. Los placeholders existentes siguen disponibles. El panel ya cuenta con un deployment independiente de AWS. Para la integración pendiente, aplicar el paso 4 solo después de aprobar y comprobar los recursos.
 
 1. Validar la configuración Firebase de v0.4.0 y mantener el entorno Production con `VITE_CATALOG_UPLOADS_ENABLED=false` o sin esa variable. Los endpoints de subida rechazan la operación antes de inicializar AWS y el editor informa que la subida está deshabilitada.
 2. Publicar solo las reglas e índices Firebase aprobados, esperar los dos índices administrativos, y validar catálogo, carrito y checkout de v0.4.0. Conservar la configuración de Node 24 y la compatibilidad ESM.

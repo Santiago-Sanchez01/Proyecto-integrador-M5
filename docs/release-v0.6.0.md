@@ -1,6 +1,65 @@
 # Candidato v0.6.0 - Medios de catálogo en R2
 
-Publicación inicial autorizada con subidas apagadas. La prueba de imagen, la activación general y el tag v0.6.0 requieren aprobación aparte.
+Publicación inicial activa con subidas apagadas. El hotfix de BUG-003 está autorizado para publicación en el proyecto oficial. El disparador Git del proyecto duplicado quedó desconectado.
+
+## BUG-003 · Entrega de medios
+
+El handler de la base `b85323d` devolvió HTTP 404 para GET y HEAD de un WebP existente en R2, con `nosniff` y `no-store`. POST devolvió 405 con las mismas cabeceras, lo que ubica el fallo dentro de la función. El GET autenticado directo a R2 devolvió HTTP 200, MIME `image/webp`, 68 bytes y SHA-256 coincidente. El handler original sirvió el mismo objeto localmente con URL limpia y devolvió 404 al agregar `?name=<archivo>`.
+
+Vercel CLI 65.2.0 generó localmente el destino `/api/catalog-media/[name]?name=$1` para el mismo patrón y el mismo fallback SPA de producción. Una réplica aislada de Vercel Dev confirmó que el objeto `Request` conserva el pathname público y agrega el parámetro `name` con ese mismo filename. También conservó los parámetros adicionales, el valor conflictivo y las repeticiones enviados por el cliente. El rechazo de todo query string explica el 404 reproducido. Falta verificar el hotfix en el runtime oficial. [Funciones Node.js en Vercel](https://vercel.com/docs/functions/runtimes/node-js) · [Parámetros dinámicos en Vercel](https://vercel.com/docs/frameworks/frontend/gatsby)
+
+El adaptador Vercel permite únicamente el eco literal `?name=<filename canónico>`. La clave de R2 se deriva del pathname canónico bajo `published/`. El adaptador local directo conserva el rechazo de query strings. El handler rechaza valores distintos, repetidos, adicionales o codificados antes de leer R2. Se conservan las validaciones de contenido, hash, tamaño, métodos y cabeceras. Con el hotfix local, el mismo WebP de producción devolvió 200 con y sin el eco de ruta.
+
+En la validación local aprobaron 485 pruebas unitarias en 43 archivos, incluidas 19 regresiones de medios, y 18 pruebas de emulador en cuatro archivos. La cobertura global pasó de 69,12 % a 69,19 % de líneas y de 62,86 % a 62,95 % de ramas. El servicio de medios obtuvo 100 % de líneas y ramas. El wrapper `[name].ts` figura sin cobertura en el informe V8 aunque se invoca desde las pruebas. El build, TypeScript, ESLint y auditoría aprobaron.
+
+### Puerta de publicación
+
+Tras la autorización, se desconectó exclusivamente el enlace GitHub de `proyecto-integrador-m5-zomp`. Antes del cambio se comprobó que su único dominio era `proyecto-integrador-m5-zomp.vercel.app` y que Vercel CLI no encontraba recursos Marketplace. Después, la API devolvió vínculo nulo y el inventario mantuvo el mismo dominio, diez deployments y configuración de variables. El enlace del proyecto oficial a `main` se conservó. [Desconexión Git en Vercel](https://vercel.com/docs/project-configuration/git-settings)
+
+1. Tras la aprobación, verificar que el duplicado quede sin enlace y que el proyecto oficial conserve el enlace y la bandera de subidas en `false`. Crear los commits `fix(media): handle Vercel dynamic route parameters`, `test(media): cover catalog delivery routing` y `docs(release): record BUG-003 validation`. Empujar solo cuando el disparador duplicado esté aislado.
+2. Esperar el deployment oficial `READY`. La reasignación automática del dominio sigue apagada desde el rollback, por lo que hay que promover explícitamente el SHA verificado si corresponde. Mantener `dpl_8kWTToFvm7MoC3D1X8tVybgDzuAp` como base segura hasta verificar la corrección.
+3. Sobre el dominio oficial, validar GET y HEAD del WebP existente, 68 bytes y SHA-256, cabeceras y visualización directa en Chrome. Confirmar 404 sin caché para staging y queries no conformes. Verificar presign y finalize con el administrador real en 503, rechazo anónimo, tienda y páginas autenticadas. La comprobación reutiliza la única imagen publicada. Si falla, restaurar la base.
+
+Se retiró únicamente el deployment temporal `dpl_8uwLhYFfaucuLrBWuKDLazdEWk8p`, con autorización explícita. Se comprobó que el dominio oficial y el rollback apuntaban a `dpl_8kWTToFvm7MoC3D1X8tVybgDzuAp`. El único alias del temporal era el alias Git generado, sin dependencia de un dominio del proyecto. La API devolvió HTTP 404 al consultar el ID retirado. Se conservaron la evidencia local de alias y estado, los objetos R2, la intención Firestore y la regla previa de denegación.
+
+## Smoke de una imagen · 6 de diciembre de 2026
+
+- El administrador confirmado ingresó personalmente y Firebase verificó correo y claim `admin: true`. La base `dpl_8kWTToFvm7MoC3D1X8tVybgDzuAp` con SHA `b85323d` bloqueó presign y finalize con HTTP 503 para el administrador y HTTP 401 sin token. La sesión accedió al panel, Cómics + Activo, Mis pedidos y la ruta de checkout sin crear órdenes.
+- Se guardó la revisión `2026-12-02T15:12:45.717Z` de `seed-comic-mafalda` con su placeholder y el alt «Imagen provisoria de Mafalda, tomo 1». El deployment temporal `dpl_8uwLhYFfaucuLrBWuKDLazdEWk8p` se creó desde la base sin otro push. Se configuró Production con el alcance por UID y SKU y se probó una única intención.
+
+| Verificación                                  | Resultado real                                                                                                                                |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Otro SKU con sesión administradora            | HTTP 403 `permission-denied`.                                                                                                                 |
+| Presign del UID y SKU autorizados             | HTTP 200. Firma de 300 segundos con tipo y longitud.                                                                                          |
+| MIME y longitud alterados                     | HTTP 403 `SignatureDoesNotMatch` en ambos. Finalize corroboró HTTP 404 sin objeto.                                                            |
+| SHA-256 distinto con el mismo tipo y longitud | PUT HTTP 200, finalize HTTP 422 `image-metadata-mismatch`.                                                                                    |
+| PUT válido desde Chrome en el dominio oficial | HTTP 200, ETag accesible. El preflight oficial de lectura dio HTTP 204 y el origen ajeno HTTP 403.                                            |
+| Staging                                       | HEAD anónimo S3 HTTP 400. BFF HTTP 404.                                                                                                       |
+| Dos finalizaciones paralelas y una repetición | HTTP 200 las tres, misma referencia. Listado autenticado HTTP 200 con un objeto para la intención. No se observó un HTTP 412 en el proveedor. |
+| Entrega del WebP                              | R2 devolvió HTTP 200, `image/webp`, 68 bytes y SHA-256 coincidente. Vercel devolvió HTTP 404 para GET y HEAD, con `nosniff` y `no-store`.     |
+
+El adaptador de entrega local del mismo SHA devolvió HTTP 200 al leer ese objeto real. Al simular el parámetro de ruta `?name=…`, reprodujo HTTP 404. Se confirmó que el handler se ejecuta en Vercel. La diferencia exacta del URL que recibe el runtime sigue por comprobarse. El smoke se detuvo antes de asociar la imagen. Firestore confirmó idénticas la revisión, la fecha de actualización, las imágenes y el alt. Se comprobó el placeholder original a 393 px tras el rollback y se cerró la sesión de la ventana aislada. No se obtuvo captura del WebP ni se ejecutó la prueba de expiración. Las pruebas con una cuenta de cliente y otro administrador tampoco se ejecutaron en producción.
+
+Se restauró la base en el dominio oficial, con `VITE_CATALOG_UPLOADS_ENABLED=false` y `CATALOG_UPLOAD_SMOKE_TARGET` ausente. Presign y finalize volvieron a HTTP 503 con la sesión administradora. Las credenciales de lectura R2 siguen configuradas. El ruleset `8010a6aa-fa01-4b8f-864c-5758f8a6f640` y los ocho índices `READY` quedaron intactos. El rollback de Vercel desactivó la reasignación automática de dominios. La próxima promoción debe ser explícita. [Instant Rollback de Vercel](https://vercel.com/docs/instant-rollback)
+
+Se instaló una regla activa de denegación para los dos hosts que todavía resolvían al deployment temporal: su URL propia y el alias de rama. Ambos devolvieron HTTP 302 de autenticación de Vercel a la sonda anónima. La regla fue verificada en configuración y no se hizo una prueba de bypass con sesión Vercel. El dominio oficial está fuera de la regla. Revisar el alias de rama si se reasigna en una publicación futura. El deployment temporal se conservó.
+
+Objetos y registro que quedaron de la prueba:
+
+- Staging: `staging/96b4ed19-469b-4cd3-bb91-fe6fe6dcd27d`. La limpieza corresponde al lifecycle.
+- Publicado: `published/96b4ed19-469b-4cd3-bb91-fe6fe6dcd27d-df78619c8bcb4f039668e9cf7056f30242228e2bf105c6399d006ba56428299d.webp`. Quedó sin referencia de producto.
+- Firestore: `catalogMedia/96b4ed19-469b-4cd3-bb91-fe6fe6dcd27d`. El registro de finalización se conserva, junto al contador de cuota actualizado por la única intención.
+
+Antes de pedir la aprobación final, corregir la ruta de entrega, probar el objeto publicado existente con subidas apagadas y resolver el disparador del proyecto duplicado antes de cualquier push. Luego pedir la autorización para promover el fix oficial y repetir los controles pendientes de cliente, otro administrador, expiración, integración y restauración. La activación general y el tag v0.6.0 requieren una aprobación expresa posterior.
+
+## Resultado de la publicación inicial · 6 de diciembre de 2026
+
+- El SHA `b85323d0bba3d501ced677c41536d42997fcf9ec` quedó en `origin/main`. Los cuatro commits fueron `4bbbe29` (filtros), `f2b4623` (R2), `f709482` (pruebas) y `b85323d` (documentación).
+- Firestore publicó solo reglas. `projects/comic-vault-ecomerce/releases/cloud.firestore` sirve el ruleset `8010a6aa-fa01-4b8f-864c-5758f8a6f640` desde las 18:29 ART. Su SHA-256 normalizado `a7e8e914cbd1667693ae36669fe7eb232ea61de233a4898c7ff67d3d724917ee` coincide con el archivo revisado. El ruleset previo es `25d05385-0e32-4b4b-ac62-be8f5686f79b`. Los ocho índices permanecen `READY`.
+- El dominio oficial sirve `dpl_8kWTToFvm7MoC3D1X8tVybgDzuAp`, en estado `READY`. Vercel usó Node.js 24.x por la restricción de `package.json`. Este deployment es la **base de rollback con soporte R2**. El deployment anterior es `dpl_Bi4MgBHUXr9YuMbC2frrj4RMT6BZ`.
+- Chrome verificó inicio, catálogo, búsqueda, paginación, detalle y placeholder, carrito invitado persistente y guards de administración, checkout y pedidos. Se probaron anchos de 393, 768 y 1440 px. Las 18 combinaciones de Firestore devolvieron HTTP 200. Cómics activos paginó 12 y 2 productos sin duplicados. Los endpoints de subidas y pedidos rechazaron tokens ausentes e inválidos con HTTP 401 y GET con HTTP 405.
+- El probe de la ruta pública de entrega usó una clave canónica inexistente. Devolvió HTTP 404, `nosniff` y `no-store`, lo que confirmó la lectura desde el runtime de Vercel. La ruta inválida de staging devolvió HTTP 404. No se subieron objetos. Vercel confirmó bandera `false` y ausencia de alcance temporal. El rechazo con sesión de administrador quedó cubierto en local. La prueba autenticada del panel y el checkout en producción sigue pendiente.
+- La auditoría posterior mostró que `proyecto-integrador-m5-zomp` también está vinculado a `main`. El push generó automáticamente el deployment `dpl_5mMECzyq6JSemNj5BThbTtZGZqP4` en ese proyecto. La verificación previa se limitó al vínculo oficial y no detectó este disparador adicional. No se hicieron cambios directos en el duplicado. Usar un redeploy desde el proyecto oficial, con el mismo SHA, para el próximo smoke. Revisar la integración compartida antes de cualquier otro push.
 
 ## Evidencia previa a publicar
 

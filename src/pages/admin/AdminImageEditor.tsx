@@ -76,6 +76,8 @@ export default function AdminImageEditor({
       if (error instanceof AdminApiError && error.message === 'upload-expired') {
         setStagedId(undefined)
         setMessage('La subida expiró. Reintentá para crear una nueva.')
+      } else if (error instanceof AdminApiError && error.message === 'upload-rate-limit') {
+        setMessage('Alcanzaste el límite de subidas por hora. Volvé a intentar más tarde.')
       } else if (
         error instanceof AdminApiError &&
         ['invalid-image-content', 'image-metadata-mismatch'].includes(error.message)

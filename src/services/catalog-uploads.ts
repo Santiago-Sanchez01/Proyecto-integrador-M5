@@ -1,6 +1,12 @@
 import { adminRequest, AdminApiError } from './admin-api'
-import { IMAGE_LIMIT, matchesImageHeader, validMime } from '../utils/catalog-image'
-import { record } from '../utils/checkout-validation'
+import {
+  CATALOG_MEDIA_ROUTE,
+  IMAGE_LIMIT,
+  matchesImageHeader,
+  publishedImage,
+  uploadId,
+  validMime,
+} from '../utils/catalog-image'
 
 export async function validateImage(file: File) {
   if (
@@ -11,21 +17,11 @@ export async function validateImage(file: File) {
   )
     throw new AdminApiError('invalid-image')
 }
-function postFile(
-  url: string,
-  fields: Record<string, unknown>,
-  file: File,
-  progress: (n: number) => void,
-) {
-  const body = new FormData()
-  for (const [name, value] of Object.entries(fields)) {
-    if (typeof value !== 'string') throw new AdminApiError('invalid-upload')
-    body.append(name, value)
-  }
-  body.append('file', file)
+function putFile(url: string, file: File, progress: (n: number) => void) {
   return new Promise<void>((resolve, reject) => {
     const request = new XMLHttpRequest()
-    request.open('POST', url)
+    request.open('PUT', url)
+    request.setRequestHeader('Content-Type', file.type)
     request.timeout = 60000
     request.upload.addEventListener('progress', (event) => {
       if (event.lengthComputable) progress(Math.round((event.loaded / event.total) * 100))
@@ -36,7 +32,7 @@ function postFile(
     )
     request.addEventListener('error', failed)
     request.addEventListener('timeout', failed)
-    request.send(body)
+    request.send(file)
   })
 }
 export async function stageCatalogImage(
@@ -53,22 +49,31 @@ export async function stageCatalogImage(
     size: file.size,
     checksum: btoa(String.fromCharCode(...hash)),
   })
-  if (typeof session.id !== 'string' || typeof session.url !== 'string' || !record(session.fields))
+  if (!uploadId(session.id) || typeof session.url !== 'string')
     throw new AdminApiError('invalid-upload')
   const target = new URL(session.url, location.origin)
   const mock =
     import.meta.env.DEV &&
     target.origin === location.origin &&
     target.pathname.startsWith('/api/admin/mock-media/')
-  if (!mock && (target.protocol !== 'https:' || !target.hostname.endsWith('.amazonaws.com')))
+  if (
+    !mock &&
+    (target.protocol !== 'https:' ||
+      !/^[a-f0-9]{32}\.r2\.cloudflarestorage\.com$/.test(target.host) ||
+      !target.pathname.endsWith('/staging/' + session.id))
+  )
     throw new AdminApiError('invalid-upload')
-  await postFile(target.href, session.fields, file, progress)
+  await putFile(target.href, file, progress)
   return session.id
 }
 
 export async function finishCatalogImage(id: string) {
   const result = await adminRequest('uploads/finalize', { id })
-  if (typeof result.url !== 'string' || result.storageKey !== 'catalog/managed/' + id)
+  if (typeof result.storageKey !== 'string' || !result.storageKey.startsWith('published/'))
     throw new AdminApiError('invalid-upload')
-  return { url: result.url, storageKey: result.storageKey }
+  const name = result.storageKey.slice('published/'.length)
+  const url = CATALOG_MEDIA_ROUTE + '/' + name
+  if (publishedImage(name)?.id !== id || result.url !== url)
+    throw new AdminApiError('invalid-upload')
+  return { url, storageKey: result.storageKey }
 }

@@ -56,8 +56,7 @@ service cloud.firestore {
         && optionalString(spec, 'color', 200);
     }
     function legacyImage(value) {
-      return image(value) && !value.get('storageKey', '').matches('^catalog/managed/.*')
-        && !value.url.matches('^.*(/catalog/managed/|/api/admin/mock-media/).*');
+      return image(value) && value.url == '/images/catalog-placeholder.svg' && !('storageKey' in value);
     }
 
     function product(data) {

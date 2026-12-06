@@ -3,7 +3,7 @@ import { FieldValue, Timestamp } from 'firebase-admin/firestore'
 import { readProductFields } from '../src/data/documents.js'
 import { documentId, record } from '../src/utils/checkout-validation.js'
 import { OrderError } from './order-errors.js'
-import { uploadId } from './catalog-uploads.js'
+import { CATALOG_MEDIA_ROUTE, publishedImage, uploadId } from '../src/utils/catalog-image.js'
 
 const fields = [
   'name',
@@ -80,12 +80,17 @@ export async function saveCatalogProduct(db: Firestore, uid: string, body: unkno
       const attached = before.some(
         (item) => item.url === image.url && item.storageKey === image.storageKey,
       )
-      if (image.storageKey?.startsWith('catalog/managed/')) {
-        const id = image.storageKey.slice('catalog/managed/'.length)
-        if (!uploadId(id)) throw new OrderError(422, 'invalid-media-reference')
+      const key = image.storageKey
+      if (key?.startsWith('published/') || key?.startsWith('catalog/managed/')) {
+        const filename = key.slice('published/'.length)
+        const managed = key.startsWith('published/')
+        const id = managed ? publishedImage(filename)?.id : key.slice('catalog/managed/'.length)
+        if (!uploadId(id) || (managed && image.url !== CATALOG_MEDIA_ROUTE + '/' + filename))
+          throw new OrderError(422, 'invalid-media-reference')
         const media = await tx.get(db.collection('catalogMedia').doc(id))
         if (
           !media.exists ||
+          (managed && media.get('provider') !== 'r2') ||
           media.get('storageKey') !== image.storageKey ||
           media.get('url') !== image.url ||
           media.get('productId') !== ref.id ||

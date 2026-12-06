@@ -1,87 +1,60 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { IMAGE_LIMIT, UPLOAD_SECONDS } from '../src/utils/catalog-image.js'
 import type { CatalogStorage, UploadFields } from './catalog-uploads.js'
+import { readImageBytes } from './catalog-stream.js'
+import { serveCatalogMedia } from './catalog-media.js'
 import { OrderError } from './order-errors.js'
 
 const slots = new Map<string, { key: string; expected: UploadFields; expiresAt: number }>()
-const files = new Map<string, { file: Blob; checksum: string }>()
+const staging = new Map<string, Uint8Array>()
+const published = new Map<string, Uint8Array>()
 const root = '/api/admin/mock-media'
+
 export const demoCatalog: CatalogStorage = {
   async presign(key, expected) {
     for (const [id, slot] of slots)
       if (Date.now() > slot.expiresAt + 300000) {
         slots.delete(id)
-        files.delete(slot.key)
+        staging.delete(slot.key)
       }
     const id = randomUUID()
     slots.set(id, { key, expected, expiresAt: Date.now() + UPLOAD_SECONDS * 1000 })
-    return { url: root + '/' + id, fields: {} }
-  },
-  async inspect(key) {
-    const blob = files.get(key)
-    if (!blob) throw new OrderError(404, 'upload-not-found')
-    return {
-      length: blob.file.size,
-      mime: blob.file.type,
-      checksum: blob.checksum,
-      etag: blob.checksum,
-      versionId: blob.checksum,
-    }
-  },
-  async read(key, version, size) {
-    const blob = files.get(key)
-    if (
-      !blob ||
-      blob.checksum !== version.etag ||
-      blob.checksum !== version.versionId ||
-      blob.file.size !== size
-    )
-      throw new OrderError(409, 'upload-conflict')
-    return new Uint8Array(await blob.file.arrayBuffer())
-  },
-  async publish(source, target, version) {
-    const blob = files.get(source)
-    const existing = files.get(target)
-    if (
-      !blob ||
-      blob.checksum !== version.etag ||
-      blob.checksum !== version.versionId ||
-      (existing && existing.checksum !== version.etag)
-    )
-      throw new OrderError(409, 'upload-conflict')
-    if (!existing) files.set(target, blob)
-  },
-  publicUrl(id) {
     return root + '/' + id
   },
+  async readStaged(key) {
+    const bytes = staging.get(key)
+    if (!bytes) throw new OrderError(404, 'upload-not-found')
+    return bytes.slice()
+  },
+  async publish(key, bytes) {
+    const existing = published.get(key)
+    if (existing && !Buffer.from(existing).equals(bytes))
+      throw new OrderError(409, 'upload-conflict')
+    if (!existing) published.set(key, bytes.slice())
+  },
+  async readPublished(key) {
+    const bytes = published.get(key)
+    if (!bytes) throw new OrderError(404, 'upload-not-found')
+    return bytes.slice()
+  },
 }
+
+export const demoPublishedMedia = serveCatalogMedia(() => demoCatalog)
+
 export async function demoMedia(request: Request) {
+  if (request.method !== 'PUT') return new Response(null, { status: 405 })
   const id = new URL(request.url).pathname.slice(root.length + 1)
-  const response = (status: number) => new Response(null, { status })
-  if (request.method === 'GET') {
-    const item = files.get('catalog/managed/' + id)
-    return item
-      ? new Response(item.file, {
-          headers: { 'content-type': item.file.type, 'x-content-type-options': 'nosniff' },
-        })
-      : response(404)
-  }
-  if (request.method !== 'POST') return response(405)
   const slot = slots.get(id)
-  if (!slot || Date.now() > slot.expiresAt) return response(403)
-  const body = await request.formData()
-  const file = body.get('file')
-  if (
-    !(file instanceof Blob) ||
-    file.size > IMAGE_LIMIT ||
-    file.size !== slot.expected.size ||
-    file.type !== slot.expected.mime
-  )
-    return response(422)
-  const checksum = createHash('sha256')
-    .update(Buffer.from(await file.arrayBuffer()))
-    .digest('base64')
-  if (checksum !== slot.expected.checksum) return response(422)
-  files.set(slot.key, { file, checksum })
-  return response(204)
+  if (!slot || Date.now() > slot.expiresAt) return new Response(null, { status: 403 })
+  if (request.headers.get('content-type') !== slot.expected.mime)
+    return new Response(null, { status: 422 })
+  try {
+    const bytes = await readImageBytes(request.body, slot.expected.size, IMAGE_LIMIT)
+    if (createHash('sha256').update(bytes).digest('base64') !== slot.expected.checksum)
+      return new Response(null, { status: 422 })
+    staging.set(slot.key, bytes)
+    return new Response(null, { status: 204 })
+  } catch {
+    return new Response(null, { status: 422 })
+  }
 }

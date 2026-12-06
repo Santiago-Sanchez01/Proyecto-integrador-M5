@@ -1,45 +1,48 @@
 import { createHash, randomUUID } from 'node:crypto'
 import type { Firestore } from 'firebase-admin/firestore'
-import { IMAGE_LIMIT, UPLOAD_SECONDS, validMime } from '../src/utils/catalog-image.js'
+import {
+  CATALOG_MEDIA_ROUTE,
+  IMAGE_LIMIT,
+  UPLOAD_SECONDS,
+  publishedImage,
+  uploadId,
+  validMime,
+} from '../src/utils/catalog-image.js'
 import type { CatalogImageMime } from '../src/utils/catalog-image.js'
 import { documentId, record } from '../src/utils/checkout-validation.js'
 import { OrderError } from './order-errors.js'
-import { validateCatalogPixels } from './image-decoder.js'
+import { optimizeCatalogImage } from './image-decoder.js'
 
 export interface UploadFields {
   mime: CatalogImageMime
   size: number
   checksum: string
 }
-export interface ObjectVersion {
-  versionId: string
-  etag: string
-}
+
 export interface CatalogStorage {
-  presign(
-    key: string,
-    intent: UploadFields,
-  ): Promise<{ url: string; fields: Record<string, string> }>
-  inspect(key: string): Promise<{
-    length?: number
-    mime?: string
-    checksum?: string
-    etag?: string
-    versionId?: string
-    encoding?: string
-  }>
-  read(key: string, version: ObjectVersion, size: number): Promise<Uint8Array>
-  publish(
-    source: string,
-    target: string,
-    version: ObjectVersion,
-    expected: UploadFields,
-  ): Promise<void>
-  publicUrl(id: string): string
+  presign(key: string, intent: UploadFields): Promise<string>
+  readStaged(key: string, intent: UploadFields): Promise<Uint8Array>
+  publish(key: string, bytes: Uint8Array): Promise<void>
+  readPublished(key: string): Promise<Uint8Array>
 }
-export const uploadId = (value: unknown): value is string =>
-  typeof value === 'string' &&
-  /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(value)
+
+const UPLOAD_WINDOW = 60 * 60 * 1000
+const UPLOADS_PER_WINDOW = 12
+const FINALIZE_GRACE = 5 * 60 * 1000
+
+export function catalogUploadAccess(uid: string): { productId?: string } {
+  const target = process.env.CATALOG_UPLOAD_SMOKE_TARGET
+  if (target !== undefined) {
+    const [operator, productId, ...extra] = target.split(':')
+    if (operator === uid && documentId(productId) && extra.length === 0) return { productId }
+    throw new OrderError(503, 'uploads-unavailable')
+  }
+  if (process.env.VITE_CATALOG_UPLOADS_ENABLED === 'true') return {}
+  throw new OrderError(503, 'uploads-unavailable')
+}
+
+export const digestImage = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex')
+
 export function uploadFields(value: unknown): UploadFields | null {
   if (
     !record(value) ||
@@ -55,91 +58,118 @@ export function uploadFields(value: unknown): UploadFields | null {
     return null
   return { mime: value.mime, size: value.size, checksum: value.checksum }
 }
+
 export async function beginUpload(
   db: Firestore,
   storage: CatalogStorage,
   uid: string,
   body: unknown,
+  scope: { productId?: string } = {},
 ) {
   const metadata = uploadFields(body)
   if (!metadata || !record(body) || Object.keys(body).length !== 4 || !documentId(body.productId))
     throw new OrderError(400, 'invalid-image')
+  const { productId } = body
+  if (scope.productId !== undefined && scope.productId !== productId)
+    throw new OrderError(403, 'permission-denied')
   const id = randomUUID()
-  const signed = await storage.presign('catalog/staging/' + id, metadata)
-  await db
-    .collection('catalogMedia')
-    .doc(id)
-    .create({
+  const now = Date.now()
+  const url = await storage.presign('staging/' + id, metadata)
+  const quota = db
+    .collection('catalogMediaUploadQuota')
+    .doc(createHash('sha256').update(uid).digest('hex'))
+  const intent = db.collection('catalogMedia').doc(id)
+  await db.runTransaction(async (tx) => {
+    const snapshot = await tx.get(quota)
+    const start: unknown = snapshot.get('start')
+    const count: unknown = snapshot.get('count')
+    const current =
+      typeof start === 'number' &&
+      start > now - UPLOAD_WINDOW &&
+      typeof count === 'number' &&
+      Number.isInteger(count) &&
+      count >= 0
+    if (current && count >= UPLOADS_PER_WINDOW) throw new OrderError(429, 'upload-rate-limit')
+    tx.set(quota, { start: current ? start : now, count: current ? count + 1 : 1 })
+    tx.create(intent, {
       ...metadata,
+      productId,
       uid,
-      productId: body.productId,
-      expiresAt: Date.now() + UPLOAD_SECONDS * 1000,
+      provider: 'r2',
+      expiresAt: now + UPLOAD_SECONDS * 1000,
     })
-  return { id, ...signed, expiresIn: UPLOAD_SECONDS }
+  })
+  return { id, url, expiresIn: UPLOAD_SECONDS }
 }
+
+function storedPublication(id: string, key: unknown, url: unknown) {
+  if (typeof key !== 'string' || !key.startsWith('published/')) return
+  const name = key.slice('published/'.length)
+  if (publishedImage(name)?.id === id && url === CATALOG_MEDIA_ROUTE + '/' + name)
+    return { storageKey: key, url }
+}
+
 export async function finishUpload(
   db: Firestore,
   storage: CatalogStorage,
   uid: string,
   body: unknown,
+  scope: { productId?: string } = {},
 ) {
   if (!record(body) || Object.keys(body).length !== 1 || !uploadId(body.id))
     throw new OrderError(400, 'invalid-upload')
-  const id = body.id
+  const { id } = body
   const ref = db.collection('catalogMedia').doc(id)
   const snapshot = await ref.get()
   const intent = uploadFields(snapshot.data())
   const productId: unknown = snapshot.get('productId')
-  if (!intent || snapshot.get('uid') !== uid || !documentId(productId))
-    throw new OrderError(404, 'upload-not-found')
-  const storageKey = 'catalog/managed/' + id
-  const url = storage.publicUrl(id)
-  if (snapshot.get('storageKey') === storageKey && snapshot.get('url') === url)
-    return { storageKey, url }
-  const expiresAt: unknown = snapshot.get('expiresAt')
-  if (typeof expiresAt !== 'number' || Date.now() > expiresAt + 300000)
-    throw new OrderError(409, 'upload-expired')
-  const source = 'catalog/staging/' + id
-  await verifyAndPublish(storage, source, storageKey, intent)
-  await db.runTransaction(async (tx) => {
-    const current = await tx.get(ref)
-    if (
-      current.get('uid') !== uid ||
-      current.get('productId') !== productId ||
-      current.get('checksum') !== intent.checksum
-    )
-      throw new OrderError(409, 'upload-conflict')
-    if (current.get('storageKey') === storageKey && current.get('url') === url) return
-    if (current.get('storageKey') || current.get('url'))
-      throw new OrderError(409, 'upload-conflict')
-    tx.update(ref, { storageKey, url, publishedAt: new Date() })
-  })
-  return { storageKey, url }
-}
-export async function verifyAndPublish(
-  storage: CatalogStorage,
-  source: string,
-  target: string,
-  intent: UploadFields,
-) {
-  const metadata = await storage.inspect(source)
   if (
-    metadata.length !== intent.size ||
-    metadata.mime !== intent.mime ||
-    metadata.checksum !== intent.checksum ||
-    !metadata.etag ||
-    !metadata.versionId ||
-    metadata.versionId === 'null' ||
-    metadata.encoding
+    !intent ||
+    snapshot.get('provider') !== 'r2' ||
+    snapshot.get('uid') !== uid ||
+    !documentId(productId)
   )
-    throw new OrderError(422, 'image-metadata-mismatch')
-  const version = { versionId: metadata.versionId, etag: metadata.etag }
-  const bytes = await storage.read(source, version, intent.size)
+    throw new OrderError(404, 'upload-not-found')
+  if (scope.productId !== undefined && scope.productId !== productId)
+    throw new OrderError(403, 'permission-denied')
+  const previous = storedPublication(id, snapshot.get('storageKey'), snapshot.get('url'))
+  if (previous) return previous
+  if (snapshot.get('storageKey') || snapshot.get('url'))
+    throw new OrderError(409, 'upload-conflict')
+  const expiresAt: unknown = snapshot.get('expiresAt')
+  if (
+    typeof expiresAt !== 'number' ||
+    !Number.isFinite(expiresAt) ||
+    Date.now() > expiresAt + FINALIZE_GRACE
+  )
+    throw new OrderError(409, 'upload-expired')
+
+  const bytes = await storage.readStaged('staging/' + id, intent)
   if (
     bytes.byteLength !== intent.size ||
     createHash('sha256').update(bytes).digest('base64') !== intent.checksum
   )
     throw new OrderError(422, 'image-metadata-mismatch')
-  await validateCatalogPixels(bytes, intent.mime)
-  await storage.publish(source, target, version, intent)
+  const verified = await optimizeCatalogImage(bytes, intent.mime)
+  const name = id + '-' + digestImage(verified) + '.webp'
+  const storageKey = 'published/' + name
+  const url = CATALOG_MEDIA_ROUTE + '/' + name
+  await storage.publish(storageKey, verified)
+
+  return db.runTransaction(async (tx) => {
+    const current = await tx.get(ref)
+    if (
+      current.get('provider') !== 'r2' ||
+      current.get('uid') !== uid ||
+      current.get('productId') !== productId ||
+      current.get('checksum') !== intent.checksum
+    )
+      throw new OrderError(409, 'upload-conflict')
+    const published = storedPublication(id, current.get('storageKey'), current.get('url'))
+    if (published) return published
+    if (current.get('storageKey') || current.get('url'))
+      throw new OrderError(409, 'upload-conflict')
+    tx.update(ref, { storageKey, url, publishedAt: new Date() })
+    return { storageKey, url }
+  })
 }

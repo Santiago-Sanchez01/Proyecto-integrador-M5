@@ -1,5 +1,5 @@
 import type { Plugin } from 'vite'
-import { IMAGE_LIMIT } from '../src/utils/catalog-image'
+import { CATALOG_MEDIA_ROUTE, IMAGE_LIMIT } from '../src/utils/catalog-image'
 
 const apiModules: Record<string, string> = {
   '/api/orders': '/api/orders.ts',
@@ -20,15 +20,18 @@ export function demoCheckout(): Plugin {
       server.middlewares.use(async (incoming, outgoing, next) => {
         const path = incoming.url?.split('?')[0] ?? ''
         const isMockMedia = path.startsWith('/api/admin/mock-media/')
-        if (!isMockMedia && !Object.hasOwn(apiModules, path)) return next()
+        const isPublicMedia = path.startsWith(CATALOG_MEDIA_ROUTE + '/')
+        if (!isMockMedia && !isPublicMedia && !Object.hasOwn(apiModules, path)) return next()
         try {
           const loaded = await server.ssrLoadModule(
-            isMockMedia ? '/server/demo-catalog.ts' : apiModules[path],
+            isPublicMedia || isMockMedia ? '/server/demo-catalog.ts' : apiModules[path],
           )
           const entry: unknown = loaded.default
-          const handler: unknown = isMockMedia
-            ? loaded.demoMedia
-            : entry && typeof entry === 'object' && 'fetch' in entry && entry.fetch
+          const handler: unknown = isPublicMedia
+            ? loaded.demoPublishedMedia
+            : isMockMedia
+              ? loaded.demoMedia
+              : entry && typeof entry === 'object' && 'fetch' in entry && entry.fetch
           if (typeof handler !== 'function') throw new Error('Missing API handler')
           const headers = new Headers()
           for (const [key, value] of Object.entries(incoming.headers)) {
@@ -37,12 +40,13 @@ export function demoCheckout(): Plugin {
           const method = incoming.method ?? 'GET'
           const chunks: Buffer[] = []
           let bytes = 0
-          const hasBody = method === 'POST' || method === 'PATCH'
+          const hasBody =
+            method === 'POST' || method === 'PATCH' || (isMockMedia && method === 'PUT')
           if (hasBody)
             for await (const chunk of incoming) {
               const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk))
               bytes += buffer.length
-              if (bytes > (isMockMedia ? IMAGE_LIMIT + 65536 : 16384)) {
+              if (bytes > (isMockMedia ? IMAGE_LIMIT : 16384)) {
                 outgoing.writeHead(413, {
                   'content-type': 'application/json',
                   'cache-control': 'no-store',
@@ -53,7 +57,7 @@ export function demoCheckout(): Plugin {
               chunks.push(buffer)
             }
           const response: unknown = await handler(
-            new Request('http://127.0.0.1' + path, {
+            new Request('http://127.0.0.1' + (incoming.url ?? path), {
               method,
               headers,
               ...(hasBody ? { body: new Uint8Array(Buffer.concat(chunks)) } : {}),

@@ -7,7 +7,7 @@ import {
 import { createPresignedPost } from '@aws-sdk/s3-presigned-post'
 import { awsCredentialsProvider } from '@vercel/oidc-aws-credentials-provider'
 import { IMAGE_LIMIT, UPLOAD_SECONDS } from '../src/utils/catalog-image.js'
-import type { CatalogStorage } from './catalog-uploads.js'
+import type { UploadFields } from './catalog-uploads.js'
 import { OrderError } from './order-errors.js'
 
 function http(error: unknown) {
@@ -20,24 +20,29 @@ function http(error: unknown) {
     ? error.$metadata.httpStatusCode
     : undefined
 }
-export function s3Catalog(): CatalogStorage {
+// Historical AWS adapter. The production API routes use r2Catalog instead.
+export function s3Catalog() {
   const {
-    AWS_REGION: region,
     AWS_CATALOG_BUCKET: bucket,
     AWS_CATALOG_ROLE_ARN: roleArn,
     AWS_CATALOG_IMAGE_ORIGIN: origin,
   } = process.env
+  const region = process.env.AWS_CATALOG_REGION ?? process.env.AWS_REGION
   if (
     process.env.VERCEL_ENV !== 'production' ||
     process.env.VITE_CATALOG_UPLOADS_ENABLED !== 'true' ||
-    region !== 'us-east-1' ||
+    !region ||
+    !/^[a-z]{2}-[a-z]+-\d+$/.test(region) ||
     !bucket ||
     !roleArn ||
     !origin ||
     !/^https:\/\/[a-z0-9-]+\.cloudfront\.net$/.test(origin)
   )
     throw new OrderError(503, 'uploads-unavailable')
-  const client = new S3Client({ region, credentials: awsCredentialsProvider({ roleArn }) })
+  const client = new S3Client({
+    region,
+    credentials: awsCredentialsProvider({ roleArn, clientConfig: { region } }),
+  })
   const head = async (key: string) => {
     try {
       return await client.send(
@@ -49,7 +54,7 @@ export function s3Catalog(): CatalogStorage {
     }
   }
   return {
-    presign(key, intent) {
+    presign(key: string, intent: UploadFields) {
       const fields = {
         'Content-Type': intent.mime,
         'x-amz-checksum-algorithm': 'SHA256',
@@ -63,7 +68,7 @@ export function s3Catalog(): CatalogStorage {
         Conditions: [['content-length-range', intent.size, intent.size]],
       })
     },
-    async inspect(key) {
+    async inspect(key: string) {
       const result = await head(key)
       return {
         length: result.ContentLength,
@@ -74,7 +79,7 @@ export function s3Catalog(): CatalogStorage {
         encoding: result.ContentEncoding,
       }
     },
-    async read(key, version, size) {
+    async read(key: string, version: { versionId: string; etag: string }, size: number) {
       const result = await client.send(
         new GetObjectCommand({
           Bucket: bucket,
@@ -117,7 +122,12 @@ export function s3Catalog(): CatalogStorage {
       if (offset !== size) throw new OrderError(422, 'invalid-image-content')
       return bytes
     },
-    async publish(source, target, version, expected) {
+    async publish(
+      source: string,
+      target: string,
+      version: { versionId: string; etag: string },
+      expected: UploadFields,
+    ) {
       try {
         await client.send(
           new CopyObjectCommand({
@@ -147,7 +157,7 @@ export function s3Catalog(): CatalogStorage {
           throw new OrderError(409, 'upload-conflict')
       }
     },
-    publicUrl(id) {
+    publicUrl(id: string) {
       return origin + '/catalog/managed/' + id
     },
   }

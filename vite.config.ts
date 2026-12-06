@@ -4,7 +4,22 @@ import { demoCheckout } from './server/vite-checkout'
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), demoCheckout()],
+  plugins: [
+    {
+      name: 'server-module-boundary',
+      transform(_code, id, options) {
+        const file = id.split('?')[0]
+        const root = import.meta.dirname.replaceAll('\\', '/')
+        if (
+          !options?.ssr &&
+          (file.startsWith(root + '/server/') || file.startsWith(root + '/api/'))
+        )
+          this.error('Client modules cannot import server or API code.')
+      },
+    },
+    react(),
+    demoCheckout(),
+  ],
   server: { watch: { ignored: ['**/coverage/**'] } },
   build: {
     rollupOptions: {

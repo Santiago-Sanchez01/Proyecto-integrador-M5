@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { FirebaseError } from 'firebase/app'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import { AdminProducts, AdminOrders } from '../../pages/admin/AdminLists'
@@ -33,6 +34,40 @@ describe('administration screens', () => {
       undefined,
     )
     expect(await screen.findByRole('button', { name: 'Siguiente' })).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: 'Limpiar filtros' }))
+    expect(screen.getByRole('searchbox')).toHaveValue('')
+    expect(screen.getByLabelText('Categoría')).toHaveValue('')
+    expect(screen.getByLabelText('Estado')).toHaveValue('all')
+    expect(listCatalog).toHaveBeenLastCalledWith({ search: '' }, undefined)
+    expect(await screen.findByText('Página 1')).toBeInTheDocument()
+  })
+  it('shows the original Firebase code for the active comics query without exposing its details', async () => {
+    const user = userEvent.setup()
+    const error = new FirebaseError(
+      'failed-precondition',
+      'The query requires an index. private-link',
+    )
+    vi.mocked(listCatalog)
+      .mockResolvedValueOnce({ items: [], next: undefined })
+      .mockRejectedValueOnce(error)
+      .mockResolvedValue({ items: [], next: undefined })
+    render(
+      <MemoryRouter>
+        <AdminProducts />
+      </MemoryRouter>,
+    )
+    await screen.findByText('No hay productos para estos filtros')
+    await user.selectOptions(screen.getByLabelText('Categoría'), 'comics')
+    await user.selectOptions(screen.getByLabelText('Estado'), 'active')
+    await user.click(screen.getByRole('button', { name: 'Aplicar filtros' }))
+    expect(await screen.findByText('failed-precondition')).toBeInTheDocument()
+    expect(screen.queryByText(/private-link/)).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Reintentar' }))
+    expect(await screen.findByText('No hay productos para estos filtros')).toBeInTheDocument()
+    expect(listCatalog).toHaveBeenLastCalledWith(
+      { category: 'comics', active: true, search: '' },
+      undefined,
+    )
   })
   it('retries a failed order listing and changes the status query', async () => {
     const user = userEvent.setup()

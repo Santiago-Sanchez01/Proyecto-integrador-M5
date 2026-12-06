@@ -13,7 +13,7 @@ export default function AdminDashboard() {
     <section className="space-y-4">
       <h1 className="text-5xl">Administración</h1>
       {state.status === 'loading' && <AdminLoading />}
-      {state.status === 'error' && <AdminError retry={retry} />}
+      {state.status === 'error' && <AdminError retry={retry} error={state.error} />}
       {state.status === 'ready' &&
         (() => {
           const data = state.data

@@ -59,7 +59,11 @@ export function AdminProducts() {
         <ButtonLink to="/admin/products/new">Nuevo producto</ButtonLink>
       </div>
       <form
-        className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_auto]"
+        className="grid items-end gap-3 sm:grid-cols-2 xl:grid-cols-[2fr_1fr_1fr_auto]"
+        onReset={() => {
+          setFilter({ search: '' })
+          pager.reset()
+        }}
         onSubmit={(event) => {
           event.preventDefault()
           const value = new FormData(event.currentTarget)
@@ -89,12 +93,17 @@ export function AdminProducts() {
           <option value="active">Activo</option>
           <option value="inactive">Inactivo</option>
         </Select>
-        <Button type="submit" variant="secondary">
-          Aplicar filtros
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" variant="secondary">
+            Aplicar filtros
+          </Button>
+          <Button type="reset" variant="ghost">
+            Limpiar filtros
+          </Button>
+        </div>
       </form>
       {state.status === 'loading' && <AdminLoading />}
-      {state.status === 'error' && <AdminError retry={retry} />}
+      {state.status === 'error' && <AdminError retry={retry} error={state.error} />}
       {state.status === 'ready' && (
         <>
           {!state.data.items.length ? (
@@ -189,7 +198,7 @@ export function AdminOrders() {
         </Select>
       </div>
       {state.status === 'loading' && <AdminLoading />}
-      {state.status === 'error' && <AdminError retry={retry} />}
+      {state.status === 'error' && <AdminError retry={retry} error={state.error} />}
       {state.status === 'ready' && (
         <>
           {!state.data.items.length ? (

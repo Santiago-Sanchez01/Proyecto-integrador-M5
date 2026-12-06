@@ -1,3 +1,4 @@
+import { FirebaseError } from 'firebase/app'
 import { Button } from '../../components/ui/Controls'
 import { Feedback } from '../../components/ui/Layout'
 export function AdminLoading() {
@@ -14,9 +15,15 @@ export function AdminLoading() {
     </div>
   )
 }
-export function AdminError({ retry }: { retry: () => void }) {
+export function AdminError({ retry, error }: { retry: () => void; error?: unknown }) {
+  const code = error instanceof FirebaseError ? error.code : undefined
   return (
     <Feedback kind="error" title="No pudimos cargar los datos">
+      {code && (
+        <p className="text-sm">
+          Código de Firebase <code>{code}</code>
+        </p>
+      )}
       <Button onClick={retry}>Reintentar</Button>
     </Feedback>
   )

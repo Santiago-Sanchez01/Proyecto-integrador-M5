@@ -1,6 +1,19 @@
 # Candidato v0.6.0 - Medios de catálogo en R2
 
-Publicación inicial activa con subidas apagadas. El hotfix de BUG-003 está autorizado para publicación en el proyecto oficial. El disparador Git del proyecto duplicado quedó desconectado.
+La base inicial está activa con subidas apagadas. El primer hotfix de BUG-003 se promovió, pero fallaron dos controles de query y se restauró la base. El segundo candidato quedó autorizado para publicación controlada.
+
+## Publicación y rollback de BUG-003
+
+- GitHub recibió `2403462` (fix), `25ef5f9` (pruebas) y `ec9d1c8` (documentación). El push solo generó el deployment del proyecto oficial `dpl_3pjzkMKJWhah3ZqHMSrWSstX56n7`. El duplicado conservó el dominio, diez deployments y la configuración de variables, con enlace Git ausente. El temporal autorizado `dpl_8uwLhYFfaucuLrBWuKDLazdEWk8p` quedó retirado y su ID devolvió 404.
+- El deployment del hotfix estaba `READY` y se promovió explícitamente. El WebP del smoke devolvió GET 200, HEAD 200 sin cuerpo, `Content-Type: image/webp`, `Content-Length: 68`, `nosniff`, CSP de sandbox y caché pública inmutable. El SHA-256 `df78619c8bcb4f039668e9cf7056f30242228e2bf105c6399d006ba56428299d` coincidió con R2 y con el nombre del archivo.
+- La query con un `name` conflictivo y la de dos parámetros `name` iguales devolvieron HTTP 200. Otras queries, filenames codificados o inválidos, nombres inexistentes, traversal y staging devolvieron 404. Los resultados muestran que el tratamiento en producción del parámetro de la ruta dinámica no coincide con lo observado en Vercel Dev. La sobrescritura o normalización exacta del parámetro en el edge queda por confirmar.
+- Se restauró inmediatamente `dpl_8kWTToFvm7MoC3D1X8tVybgDzuAp` en el dominio oficial. Con la sesión administradora, presign y finalize devolvieron 503. Sin token devolvieron 401. Chrome verificó tienda, carrito, filtros de administración y navegación autenticada de checkout y pedidos. El placeholder de Mafalda siguió visible. No se crearon órdenes, asociaron imágenes ni escribieron nuevos objetos. El ruleset y los ocho índices `READY` se mantuvieron.
+
+### Segundo candidato local
+
+La función pasa a un destino estático. El rewrite explícito conserva el pathname público y la query original sin inyectar `name`. El BFF vuelve a rechazar toda query en el handler y resuelve la clave exclusivamente a partir del filename validado en el path. En el build local de Vercel el destino quedó en `/api/catalog-media` sin parámetros agregados. Vercel Dev conservó un `name` conflictivo, dos `name` iguales y otros parámetros tal como llegaron. Con el WebP real de R2, el candidato local respondió 200 en GET y HEAD, devolvió 404 para las tres queries y Chrome renderizó la imagen de 12 × 12. Pasaron 485 pruebas en 43 archivos con 69,17 % de líneas y 62,90 % de ramas. La corrección local sigue sin publicar.
+
+El titular autorizó publicar este segundo candidato con subidas apagadas. El push debe generar un candidato Production sin asignarle el dominio, aprovechando que la reasignación automática está apagada después del rollback. Verificar la URL del deployment con acceso autorizado si está disponible. Si la protección impide la validación, promover con rollback preparado y ejecutar de inmediato GET y HEAD del WebP existente, Chrome contra el dominio oficial, y la matriz de rechazos antes y después de comprobar un `HIT` de la caché. Después de superar esos controles, el smoke complementario requiere autorización distinta para volver a abrir el alcance temporal de un solo UID y SKU y cerrar la ventana con restauración del producto.
 
 ## BUG-003 · Entrega de medios
 

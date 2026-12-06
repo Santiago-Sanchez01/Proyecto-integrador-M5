@@ -550,3 +550,10 @@ Chrome con Firebase Emulator aprobó a 393, 768 y 1440 px sin desborde global. S
 
 - Se desconectó el vínculo GitHub de `proyecto-integrador-m5-zomp` y se comprobó que el vínculo de `proyecto-integrador-m5` a `main` sigue activo. Se preservaron el dominio, los diez deployments y la configuración de variables del duplicado. La inspección de Marketplace no mostró recursos asociados.
 - Se guardó evidencia local y sanitizada de los alias y del deployment temporal. Se verificó que el dominio oficial y la base de rollback correspondían a otro deployment. Se retiró solo `dpl_8uwLhYFfaucuLrBWuKDLazdEWk8p` y la API confirmó HTTP 404. Las claves de R2 y los documentos Firestore de la prueba quedaron intactos.
+- GitHub confirmó el SHA `ec9d1c8` después de los tres commits. Solo el proyecto oficial generó un deployment nuevo. Se promovió `dpl_3pjzkMKJWhah3ZqHMSrWSstX56n7`, en estado `READY`, y el WebP existente respondió 200 para GET y HEAD con 68 bytes declarados, HEAD vacío y SHA-256 coincidente.
+- La prueba del dominio oficial mostró HTTP 200 para un parámetro `name` conflictivo y para `name` duplicado. Los demás controles de rutas inválidas devolvieron 404. Se restauró la base `dpl_8kWTToFvm7MoC3D1X8tVybgDzuAp` y se verificaron el 503 autenticado en ambas rutas de carga, el 401 anónimo, la tienda, los filtros, el carrito y las rutas autenticadas de pedidos y checkout.
+- Se preparó en local un rewrite a un destino estático que no agrega parámetros. La réplica del build de Vercel generó un destino sin query y Vercel Dev conservó los parámetros originales. La corrección posterior no se empujó ni se desplegó. El [runbook](release-v0.6.0.md) conserva la evidencia y el orden propuesto para la próxima promoción.
+
+## Segunda publicación autorizada de BUG-003
+
+- Se autorizó publicar el rewrite estático con las subidas apagadas. Se reconfirmó el SHA remoto `ec9d1c8`, la base oficial `b85323d`, el ruleset vigente y las variables de seguridad. El plan usa un candidato Production con el dominio oficial todavía asignado a la base y verifica caché fría y caliente antes de dar por aceptado el cambio.

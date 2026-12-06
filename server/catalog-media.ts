@@ -8,7 +8,10 @@ import {
 import type { CatalogStorage } from './catalog-uploads.js'
 import { OrderError } from './order-errors.js'
 
-export function serveCatalogMedia(storage: () => Pick<CatalogStorage, 'readPublished'>) {
+export function serveCatalogMedia(
+  storage: () => Pick<CatalogStorage, 'readPublished'>,
+  routeParameter?: 'name',
+) {
   return async (request: Request) => {
     const safeHeaders = {
       'x-content-type-options': 'nosniff',
@@ -22,10 +25,13 @@ export function serveCatalogMedia(storage: () => Pick<CatalogStorage, 'readPubli
     if (request.method !== 'GET' && request.method !== 'HEAD')
       return failed(405, { allow: 'GET, HEAD' })
     const url = new URL(request.url)
-    if (!url.pathname.startsWith(CATALOG_MEDIA_ROUTE + '/') || url.search) return failed(404)
+    if (!url.pathname.startsWith(CATALOG_MEDIA_ROUTE + '/')) return failed(404)
     const name = url.pathname.slice(CATALOG_MEDIA_ROUTE.length + 1)
     const image = publishedImage(name)
     if (!image) return failed(404)
+    // The Vercel rewrite can echo the path segment in the query string.
+    if (url.search && (!routeParameter || url.search !== '?' + routeParameter + '=' + name))
+      return failed(404)
     try {
       const bytes = await storage().readPublished('published/' + name)
       if (

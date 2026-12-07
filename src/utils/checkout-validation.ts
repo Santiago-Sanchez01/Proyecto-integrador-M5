@@ -10,11 +10,19 @@ export interface CheckoutReview {
 export interface CheckoutRequest extends CreateOrderInput {
   review: CheckoutReview
   cartRevision: string | null
+  requireCurrentCart?: true
 }
 export interface CheckoutReceipt {
   orderId: string
   cartCleaned: boolean
 }
+
+export const requestId = (value: unknown): value is string =>
+  typeof value === 'string' &&
+  /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)
+
+export const cartRevision = (value: unknown): value is string | null =>
+  value === null || (typeof value === 'string' && /^-?\d{1,12}:\d{1,9}$/.test(value))
 
 export function record(value: unknown): value is Record<string, unknown> {
   return (
@@ -110,11 +118,16 @@ export function parseShipping(value: unknown): ShippingDetails | null {
 export function parseCheckoutRequest(value: unknown): CheckoutRequest | null {
   if (
     !record(value) ||
-    !keys(value, ['checkoutId', 'items', 'shipping', 'payment', 'review', 'cartRevision']) ||
-    typeof value.checkoutId !== 'string' ||
-    !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
-      value.checkoutId,
-    ) ||
+    !keys(value, [
+      'checkoutId',
+      'items',
+      'shipping',
+      'payment',
+      'review',
+      'cartRevision',
+      'requireCurrentCart',
+    ]) ||
+    !requestId(value.checkoutId) ||
     !Array.isArray(value.items) ||
     value.items.length < 1 ||
     value.items.length > MAX_CART_LINES ||
@@ -125,8 +138,9 @@ export function parseCheckoutRequest(value: unknown): CheckoutRequest | null {
     !keys(value.review, ['prices', 'shippingInCents']) ||
     !record(value.review.prices) ||
     !isValidMoneyAmount(value.review.shippingInCents) ||
-    (value.cartRevision !== null &&
-      (typeof value.cartRevision !== 'string' || !/^-?\d{1,12}:\d{1,9}$/.test(value.cartRevision)))
+    !cartRevision(value.cartRevision) ||
+    (value.requireCurrentCart !== undefined &&
+      (value.requireCurrentCart !== true || value.cartRevision === null))
   )
     return null
   const payment = value.payment
@@ -164,5 +178,6 @@ export function parseCheckoutRequest(value: unknown): CheckoutRequest | null {
     payment: { method, simulated: true },
     review: { prices: Object.fromEntries(prices), shippingInCents: value.review.shippingInCents },
     cartRevision: value.cartRevision,
+    ...(value.requireCurrentCart === true ? { requireCurrentCart: true } : {}),
   }
 }

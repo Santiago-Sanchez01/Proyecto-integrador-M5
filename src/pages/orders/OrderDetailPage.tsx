@@ -22,7 +22,7 @@ export default function OrderDetailPage() {
     state.status === 'error' &&
     state.error instanceof DataServiceError &&
     ['permission-denied', 'invalid-id'].includes(state.error.code)
-  const confirmed = search.get('confirmed') === '1' && order !== null
+  const confirmed = search.get('confirmed') === '1' && order?.status === 'pending'
   return (
     <Container className="space-y-5 pb-14 pt-5">
       <Breadcrumbs items={[{ label: 'Mis pedidos', to: '/orders' }, { label: 'Detalle' }]} />

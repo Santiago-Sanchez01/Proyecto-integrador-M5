@@ -10,14 +10,22 @@ import { AuthContext } from '../../contexts/auth-context'
 import { CartContext } from '../../contexts/cart-context'
 import { calculateCartSummary, createCartItem } from '../../utils/cart.utils'
 import { createMockProduct } from '../fixtures/product.fixture'
-import { CheckoutError, submitOrder } from '../../services/checkout.service'
+import {
+  CheckoutError,
+  checkoutMarker,
+  lookupCheckout,
+  submitOrder,
+} from '../../services/checkout.service'
 import { getOrder, listMyOrders } from '../../services/order.service'
 
-vi.mock('../../services/cart.service', () => ({ getCheckoutCartRevision: vi.fn(async () => null) }))
+vi.mock('../../services/cart.service', () => ({
+  getCheckoutCartRevision: vi.fn(async () => '1:2'),
+}))
 vi.mock('../../services/order.service', () => ({ getOrder: vi.fn(), listMyOrders: vi.fn() }))
 vi.mock('../../services/checkout.service', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../services/checkout.service')>()),
   checkoutMarker: vi.fn(() => null),
+  lookupCheckout: vi.fn(async () => null),
   submitOrder: vi.fn(),
 }))
 const noop = () => undefined
@@ -101,6 +109,21 @@ describe('checkout and order screens', () => {
   it('blocks checkout for an empty cart', () => {
     mount('/checkout', [])
     expect(screen.getByText('Tu carrito está vacío')).toBeInTheDocument()
+  })
+  it('looks up a persisted purchase after reload before offering another submission', async () => {
+    const id = 'f70b4a41-1280-48d8-b852-9b57b7b68cf2'
+    vi.mocked(checkoutMarker).mockReturnValueOnce(id).mockReturnValueOnce(id)
+    vi.mocked(lookupCheckout).mockResolvedValueOnce({
+      orderId: 'existing',
+      cartCleaned: false,
+      status: 'cancelled',
+    })
+    vi.mocked(getOrder).mockResolvedValueOnce(null)
+    mount('/checkout', [])
+    expect(await screen.findByRole('heading', { name: 'Detalle del pedido' })).toBeInTheDocument()
+    expect(lookupCheckout).toHaveBeenCalledWith('buyer', id)
+    expect(checkoutMarker).toHaveBeenCalledWith('buyer', null, id)
+    expect(submitOrder).not.toHaveBeenCalled()
   })
   it('validates the address and retains fields on back navigation', async () => {
     const user = userEvent.setup()

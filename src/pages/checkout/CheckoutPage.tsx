@@ -15,10 +15,11 @@ import { getCheckoutCartRevision } from '../../services/cart.service'
 import {
   CheckoutError,
   checkoutMarker,
-  recoveryOrderId,
+  expireCheckoutMarker,
+  lookupCheckout,
   submitOrder,
+  withCheckoutLock,
 } from '../../services/checkout.service'
-import { getOrder } from '../../services/order.service'
 import ShippingForm from './ShippingForm'
 
 const steps: Record<CheckoutStep, string> = {
@@ -78,15 +79,27 @@ function Flow({ uid, name }: { uid: string; name: string }) {
     let active = true
     const saved = checkoutMarker(uid)
     if (saved)
-      void recoveryOrderId(uid, saved)
-        .then(getOrder)
+      void lookupCheckout(uid, saved)
         .then((order) => {
-          if (!active || !order || order.userId !== uid) return
-          checkoutMarker(uid, null)
+          if (!active) return
+          if (!order) {
+            expireCheckoutMarker(uid, saved)
+            return
+          }
+          checkoutMarker(uid, null, saved)
           refreshCart()
-          void navigate('/orders/' + order.id + '?confirmed=1', { replace: true })
+          const query =
+            order.status === 'pending'
+              ? '?confirmed=1' + (order.cartCleaned ? '' : '&cart=preserved')
+              : ''
+          void navigate('/orders/' + order.orderId + query, { replace: true })
         })
-        .catch(() => undefined)
+        .catch(() => {
+          if (active)
+            setMessage(
+              'No pudimos verificar el intento anterior. Lo revisaremos antes de enviar otra compra.',
+            )
+        })
         .finally(() => {
           if (active) setRecovering(false)
         })
@@ -121,6 +134,13 @@ function Flow({ uid, name }: { uid: string; name: string }) {
       try {
         const revision = await getCheckoutCartRevision(uid, items)
         if (alive.current) {
+          if (!revision) {
+            refreshCart()
+            setMessage(
+              'Tu carrito cambió. Verificá los productos antes de volver a revisar la compra.',
+            )
+            return
+          }
           setStockChanged(false)
           dispatch({ type: 'review', payment, items, revision })
         }
@@ -146,72 +166,106 @@ function Flow({ uid, name }: { uid: string; name: string }) {
   )
 
   function confirm(shipping: ShippingDetails, payment: PaymentMethod) {
-    void run(async () => {
-      const request: CheckoutRequest = attempt ?? {
-        checkoutId: checkoutMarker(uid) ?? crypto.randomUUID(),
-        items: items.map(({ productId, quantity }) => ({ productId, quantity })),
-        shipping,
-        payment: { method: payment, simulated: true },
-        review: {
-          prices: Object.fromEntries(
-            items.map(({ productId, unitPriceInCents }) => [productId, unitPriceInCents]),
-          ),
-          shippingInCents: totals.shippingInCents,
-        },
-        cartRevision: state.revision,
-      }
-      setAttempt(request)
-      checkoutMarker(uid, request.checkoutId)
-      try {
-        const result = await submitOrder(uid, request)
-        checkoutMarker(uid, null)
+    void run(() =>
+      withCheckoutLock(uid, async () => {
         if (!alive.current) return
-        refreshCart()
-        void navigate(
-          '/orders/' +
-            result.orderId +
-            '?confirmed=1' +
-            (result.cartCleaned ? '' : '&cart=preserved'),
-          { replace: true },
-        )
-      } catch (error) {
-        if (!alive.current) return
-        const code = error instanceof CheckoutError ? error.code : 'checkout-unavailable'
-        if (error instanceof CheckoutError && error.review) {
-          checkoutMarker(uid, null)
-          setAttempt(undefined)
-          dispatch({ type: 'prices', review: error.review })
-          setMessage(
-            'Cambiaron los importes. Revisá los precios actualizados y confirmá nuevamente.',
-          )
-        } else if (
-          [
-            'product-unavailable',
-            'insufficient-stock',
-            'invalid-request',
-            'profile-required',
-          ].includes(code)
-        ) {
-          checkoutMarker(uid, null)
-          setAttempt(undefined)
-          setMessage(
-            ['product-unavailable', 'insufficient-stock'].includes(code)
-              ? 'Cambió la disponibilidad o el stock. Volvé al carrito para actualizar tu selección.'
-              : 'No pudimos validar los datos del pedido. Revisá los datos y volvé a intentar.',
-          )
-          if (['product-unavailable', 'insufficient-stock'].includes(code)) {
-            setStockChanged(true)
-            refreshCart()
+        const saved = checkoutMarker(uid) ?? attempt?.checkoutId
+        let id = saved ?? crypto.randomUUID()
+        if (saved) {
+          try {
+            const existing = await lookupCheckout(uid, saved)
+            if (!alive.current) return
+            if (existing) {
+              checkoutMarker(uid, null, saved)
+              refreshCart()
+              const query =
+                existing.status === 'pending'
+                  ? '?confirmed=1' + (existing.cartCleaned ? '' : '&cart=preserved')
+                  : ''
+              void navigate('/orders/' + existing.orderId + query, { replace: true })
+              return
+            }
+            if (expireCheckoutMarker(uid, saved)) id = crypto.randomUUID()
+          } catch {
+            if (alive.current)
+              setMessage(
+                'No pudimos verificar el intento anterior. Reintentá la consulta antes de volver a enviar.',
+              )
+            return
           }
-        } else {
-          setMessage(
-            code === 'checkout-conflict'
-              ? 'Ya existe una orden para este intento. Revisá Mis pedidos antes de volver a comprar.'
-              : 'No pudimos confirmar la respuesta. Reintentá este mismo pedido o revisá Mis pedidos.',
-          )
         }
-      }
-    })
+        if (!state.revision) return
+        const request: CheckoutRequest =
+          attempt?.checkoutId === id
+            ? attempt
+            : {
+                checkoutId: id,
+                items: items.map(({ productId, quantity }) => ({ productId, quantity })),
+                shipping,
+                payment: { method: payment, simulated: true },
+                review: {
+                  prices: Object.fromEntries(
+                    items.map(({ productId, unitPriceInCents }) => [productId, unitPriceInCents]),
+                  ),
+                  shippingInCents: totals.shippingInCents,
+                },
+                cartRevision: state.revision,
+                requireCurrentCart: true,
+              }
+        setAttempt(request)
+        checkoutMarker(uid, request.checkoutId)
+        try {
+          const result = await submitOrder(uid, request)
+          checkoutMarker(uid, null, request.checkoutId)
+          if (!alive.current) return
+          refreshCart()
+          void navigate(
+            '/orders/' +
+              result.orderId +
+              '?confirmed=1' +
+              (result.cartCleaned ? '' : '&cart=preserved'),
+            { replace: true },
+          )
+        } catch (error) {
+          if (!alive.current) return
+          const code = error instanceof CheckoutError ? error.code : 'checkout-unavailable'
+          if (error instanceof CheckoutError && error.review) {
+            checkoutMarker(uid, null, request.checkoutId)
+            setAttempt(undefined)
+            dispatch({ type: 'prices', review: error.review })
+            setMessage(
+              'Cambiaron los importes. Revisá los precios actualizados y confirmá nuevamente.',
+            )
+          } else if (
+            [
+              'product-unavailable',
+              'insufficient-stock',
+              'invalid-request',
+              'profile-required',
+              'cart-changed',
+            ].includes(code)
+          ) {
+            checkoutMarker(uid, null, request.checkoutId)
+            setAttempt(undefined)
+            setMessage(
+              ['product-unavailable', 'insufficient-stock', 'cart-changed'].includes(code)
+                ? 'Cambió la disponibilidad o el stock. Volvé al carrito para actualizar tu selección.'
+                : 'No pudimos validar los datos del pedido. Revisá los datos y volvé a intentar.',
+            )
+            if (['product-unavailable', 'insufficient-stock', 'cart-changed'].includes(code)) {
+              setStockChanged(true)
+              refreshCart()
+            }
+          } else {
+            setMessage(
+              code === 'checkout-conflict'
+                ? 'Ya existe una orden para este intento. Revisá Mis pedidos antes de volver a comprar.'
+                : 'No pudimos confirmar la respuesta. Reintentá este mismo pedido o revisá Mis pedidos.',
+            )
+          }
+        }
+      }),
+    )
   }
 
   if (recovering || (state.step !== 'review' && ['loading', 'syncing'].includes(cart.syncStatus))) {

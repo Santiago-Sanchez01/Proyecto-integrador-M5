@@ -1,4 +1,4 @@
-import { afterAll, describe, expect, it } from 'vitest'
+import { afterAll, describe, expect, it, vi } from 'vitest'
 import { deleteApp } from 'firebase/app'
 import { applyActionCode, confirmPasswordReset } from 'firebase/auth'
 import { app, auth } from '../../config/firebase'
@@ -74,21 +74,36 @@ describe('Authentication and Firestore profile in the Firebase emulators', () =>
   })
 
   it('persists an idempotent cart transaction across logins and rejects access for a different user', async () => {
-    const email = 'cart-' + crypto.randomUUID() + '@example.test'
-    const password = 'emulator-cart-password'
-    await authService.register({ email, password, displayName: 'Carrito' })
-    const uid = authService.current()?.uid
-    if (!uid) throw new Error('Missing emulator user')
-    const guest = [createCartItem(createSeedCatalog()[0], 2)]
-    await updateCart(uid, (items) => mergeCarts(items, guest))
-    await updateCart(uid, (items) => mergeCarts(items, guest))
-    await authService.logout()
-    await authService.login({ email, password })
-    expect((await getCart(uid))?.items).toEqual(guest)
-    await authService.logout()
-    await authService.register({ email: 'other-' + email, password, displayName: 'Otra cuenta' })
-    await expect(getCart(uid)).rejects.toMatchObject({ code: 'permission-denied' })
-    await authService.logout()
+    const { default: cartApi } = await import('../../../api/cart')
+    vi.stubEnv('FIREBASE_CHECKOUT_USE_EMULATORS', 'true')
+    const originalFetch = globalThis.fetch
+    const transport = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation((input, init) =>
+        input === '/api/cart'
+          ? cartApi.fetch(new Request('http://127.0.0.1/api/cart', init))
+          : originalFetch(input, init),
+      )
+    try {
+      const email = 'cart-' + crypto.randomUUID() + '@example.test'
+      const password = 'emulator-cart-password'
+      await authService.register({ email, password, displayName: 'Carrito' })
+      const uid = authService.current()?.uid
+      if (!uid) throw new Error('Missing emulator user')
+      const guest = [createCartItem(createSeedCatalog()[0], 2)]
+      await updateCart(uid, (items) => mergeCarts(items, guest))
+      await updateCart(uid, (items) => mergeCarts(items, guest))
+      await authService.logout()
+      await authService.login({ email, password })
+      expect((await getCart(uid))?.items).toEqual(guest)
+      await authService.logout()
+      await authService.register({ email: 'other-' + email, password, displayName: 'Otra cuenta' })
+      await expect(getCart(uid)).rejects.toMatchObject({ code: 'permission-denied' })
+      await authService.logout()
+    } finally {
+      transport.mockRestore()
+      vi.unstubAllEnvs()
+    }
   })
   it('registers, provisions a profile idempotently, resets the password and logs in again', async () => {
     expect(app.options.projectId).toBe('demo-comic-vault')

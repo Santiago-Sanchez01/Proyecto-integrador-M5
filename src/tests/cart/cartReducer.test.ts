@@ -3,6 +3,7 @@ import {
   CART_ACTIONS,
   CART_STORAGE_KEY,
   CART_STORAGE_VERSION,
+  LEGACY_CART_STORAGE_KEY,
   MAX_CART_LINES,
 } from '../../constants/cart'
 import { cartReducer, emptyCart } from '../../reducers/cartReducer'
@@ -57,7 +58,7 @@ describe('cart reducer and persistence', () => {
       cartReducer(emptyCart, { type: CART_ACTIONS.SET_ITEMS, payload: { items: [item, item] } }),
     ).toBe(emptyCart)
   })
-  it('rejects inactive products and a fifth line', () => {
+  it('rejects inactive products and a line beyond the configured capacity', () => {
     expect(cartReducer(initial, add(1, { ...product, active: false }))).toBe(initial)
     const filled = Array.from({ length: MAX_CART_LINES }, (_, index) =>
       add(1, { ...product, id: 'item-' + index }),
@@ -79,6 +80,20 @@ describe('cart reducer and persistence', () => {
       JSON.stringify({ ...raw, version: CART_STORAGE_VERSION, items: [{ ...item, stock: -1 }] }),
     )
     expect(readGuestCart().items).toEqual([])
+  })
+  it('reads the legacy four-line key and never resurrects it after clearing the new cart', () => {
+    localStorage.setItem(
+      LEGACY_CART_STORAGE_KEY,
+      JSON.stringify({
+        version: 1,
+        updatedAt: new Date().toISOString(),
+        items: [item],
+      }),
+    )
+    expect(readGuestCart().items).toEqual([item])
+    expect(persistGuestCart([])).toBe(true)
+    expect(readGuestCart().items).toEqual([])
+    expect(localStorage.getItem(LEGACY_CART_STORAGE_KEY)).not.toBeNull()
   })
   it('refreshes price and caps stock, then merges idempotently with account priority', () => {
     const valid = revalidateCart(

@@ -197,7 +197,7 @@ describe('Cart type contracts', () => {
   })
 
   it('defines the persisted guest cart contract', () => {
-    expectTypeOf<PersistedGuestCart['version']>().toEqualTypeOf<1>()
+    expectTypeOf<PersistedGuestCart['version']>().toEqualTypeOf<2>()
 
     expectTypeOf<PersistedGuestCart['items']>().toEqualTypeOf<CartItem[]>()
 

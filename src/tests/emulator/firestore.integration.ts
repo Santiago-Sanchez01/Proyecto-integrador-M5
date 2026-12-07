@@ -251,6 +251,43 @@ describe('Firestore rules and persistence against the local emulator', () => {
       setDoc(ref, { ...cart, items: [...items.slice(0, 3), { ...item, quantity: 0 }] }),
     ).rejects.toMatchObject({ code: 'permission-denied' })
   })
+  it('allows only the owner to read the migrated cart and prevents legacy overwrite or deletion', async () => {
+    const admin = (await import('../../../server/firebase-admin')).checkoutAdmin
+    vi.stubEnv('FIREBASE_CHECKOUT_USE_EMULATORS', 'true')
+    const { db } = admin()
+    const target = db.collection('carts').doc('rules-migrated')
+    await target.set({
+      userId: 'rules-migrated',
+      version: 2,
+      items: [],
+      writes: [],
+      updatedAt: new Date(),
+    })
+    try {
+      const owner = client('migrated-client', { sub: 'rules-migrated' })
+      const ref = doc(owner, 'carts', 'rules-migrated')
+      await expect(getDocFromServer(ref)).resolves.toMatchObject({ id: 'rules-migrated' })
+      await expect(
+        setDoc(ref, { userId: 'rules-migrated', items: [], updatedAt: serverTimestamp() }),
+      ).rejects.toMatchObject({ code: 'permission-denied' })
+      await expect(deleteDoc(ref)).rejects.toMatchObject({ code: 'permission-denied' })
+      for (const other of [bob, adminDb, publicDb])
+        await expect(getDocFromServer(doc(other, 'carts', 'rules-migrated'))).rejects.toMatchObject(
+          { code: 'permission-denied' },
+        )
+      await expect(
+        setDoc(doc(alice, 'carts', 'rules-alice'), {
+          userId: 'rules-alice',
+          version: 2,
+          items: [],
+          updatedAt: serverTimestamp(),
+        }),
+      ).rejects.toMatchObject({ code: 'permission-denied' })
+    } finally {
+      await target.delete()
+      vi.unstubAllEnvs()
+    }
+  })
 
   it('isolates order reads and reserves writes for the privileged backend', async () => {
     // The emulator owner token is used only to arrange a test fixture, outside client rules.

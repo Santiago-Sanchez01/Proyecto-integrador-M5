@@ -4,10 +4,25 @@ import { checkoutAdmin } from './firebase-admin.js'
 import { readBody } from './order-handler.js'
 
 type AdminServices = ReturnType<typeof checkoutAdmin>
+type JsonAction = (
+  body: unknown,
+  actor: DecodedIdToken,
+  services: AdminServices,
+) => Promise<unknown>
+
 export function adminHandler(
   method: 'PATCH' | 'POST',
-  action: (body: unknown, actor: DecodedIdToken, services: AdminServices) => Promise<unknown>,
+  action: JsonAction,
   services: () => AdminServices = checkoutAdmin,
+) {
+  return authenticatedJsonHandler(method, action, services, { admin: true })
+}
+
+export function authenticatedJsonHandler(
+  method: 'PATCH' | 'POST',
+  action: JsonAction,
+  services: () => AdminServices,
+  options: { admin: boolean; limit?: number },
 ) {
   return async (request: Request) => {
     const headers = { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }
@@ -26,7 +41,7 @@ export function adminHandler(
       } catch {
         return fail('unauthenticated', 401)
       }
-      if (actor.admin !== true) return fail('permission-denied', 403)
+      if (options.admin && actor.admin !== true) return fail('permission-denied', 403)
       if (
         request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !==
         'application/json'
@@ -34,7 +49,7 @@ export function adminHandler(
         return fail('unsupported-media-type', 415)
       let body: unknown
       try {
-        body = await readBody(request)
+        body = await readBody(request, options.limit)
       } catch (error) {
         if (error instanceof OrderError) throw error
         return fail('invalid-request', 400)
@@ -43,7 +58,7 @@ export function adminHandler(
     } catch (error) {
       return error instanceof OrderError
         ? fail(error.code, error.status)
-        : fail('admin-unavailable', 503)
+        : fail(options.admin ? 'admin-unavailable' : 'cart-unavailable', 503)
     }
   }
 }

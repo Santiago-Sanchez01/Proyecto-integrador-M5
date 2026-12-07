@@ -25,11 +25,11 @@ describe('Cart constants', () => {
   })
 
   it('defines a namespaced guest cart storage key', () => {
-    expect(CART_STORAGE_KEY).toBe('comic-vault:guest-cart')
+    expect(CART_STORAGE_KEY).toBe('comic-vault:guest-cart:v2')
   })
 
   it('defines the initial cart storage version', () => {
-    expect(CART_STORAGE_VERSION).toBe(1)
+    expect(CART_STORAGE_VERSION).toBe(2)
   })
 
   it('defines one unit as the minimum cart quantity', () => {

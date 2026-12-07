@@ -4,8 +4,10 @@ import type { DecodedIdToken } from 'firebase-admin/auth'
 import { createUserWithEmailAndPassword, signOut } from 'firebase/auth'
 import { auth } from '../../config/firebase'
 import { checkoutAdmin } from '../../../server/firebase-admin'
-import { createOrder, transitionOrder } from '../../../server/orders'
+import { createOrder, findCheckout, transitionOrder } from '../../../server/orders'
 import api from '../../../api/orders'
+import cartApi from '../../../api/cart'
+import { writeCart } from '../../../server/cart'
 import { createSeedCatalog } from '../../data/catalog'
 import { getOrder, listMyOrders } from '../../services/order.service'
 import { createCartItem } from '../../utils/cart.utils'
@@ -60,6 +62,60 @@ async function seed(uid: string, id: string, stock: number, active = true) {
 }
 
 describe('privileged transaction with the Firestore emulator', () => {
+  it('migrates a legacy cart once, retains writes across retries, and detects concurrent revisions', async () => {
+    const uid = 'cart-cas-' + crypto.randomUUID()
+    const { db } = checkoutAdmin()
+    const reference = db.collection('carts').doc(uid)
+    const prior = Timestamp.now()
+    const items = Array.from({ length: 12 }, (_, index) =>
+      createCartItem(product('item-' + index, 5)),
+    )
+    await reference.set({ userId: uid, items: items.slice(0, 4), updatedAt: prior })
+    const request = {
+      id: crypto.randomUUID(),
+      startedAt: Date.now(),
+      revision: prior.seconds + ':' + prior.nanoseconds,
+      items,
+    }
+    try {
+      const concurrent = await Promise.allSettled([
+        writeCart(db, uid, request),
+        writeCart(db, uid, { ...request, id: crypto.randomUUID(), items: items.slice(0, 8) }),
+      ])
+      expect(concurrent.filter((outcome) => outcome.status === 'fulfilled')).toHaveLength(1)
+      expect(concurrent.find((outcome) => outcome.status === 'rejected')).toMatchObject({
+        reason: { code: 'cart-revision-changed' },
+      })
+      const snapshot = await reference.get()
+      expect(snapshot.get('version')).toBe(2)
+      const accepted = concurrent[0].status === 'fulfilled'
+      const latest: unknown = snapshot.get('updatedAt')
+      expect(latest).toBeInstanceOf(Timestamp)
+      if (!(latest instanceof Timestamp)) throw new Error('Missing cart revision')
+      const second = {
+        ...request,
+        id: crypto.randomUUID(),
+        revision: latest.seconds + ':' + latest.nanoseconds,
+      }
+      expect(await writeCart(db, uid, second)).toEqual({ items })
+      expect(await writeCart(db, uid, accepted ? request : second)).toEqual({ items })
+      expect((await reference.get()).get('writes')).toHaveLength(2)
+      await expect(writeCart(db, uid, { ...second, items: [] })).rejects.toMatchObject({
+        code: 'cart-write-conflict',
+      })
+      await expect(
+        writeCart(db, uid, {
+          ...second,
+          items: [...items, createCartItem(product('overflow', 5))],
+        }),
+      ).rejects.toMatchObject({ code: 'invalid-cart' })
+      await expect(writeCart(db, uid, second, request.startedAt + 300_000)).rejects.toMatchObject({
+        code: 'cart-write-expired',
+      })
+    } finally {
+      await reference.delete()
+    }
+  }, 30000)
   it('creates once, preserves the historical snapshot and cleans the same cart revision only', async () => {
     const db = await seed('order-buyer', 'order-product', 4)
     const revision = Timestamp.now()
@@ -186,4 +242,95 @@ describe('privileged transaction with the Firestore emulator', () => {
       await signOut(auth)
     }
   })
+  it('recovers a committed checkout by verified UID and refuses a second order for the consumed cart', async () => {
+    const user = await createUserWithEmailAndPassword(
+      auth,
+      'recovery-' + crypto.randomUUID() + '@example.test',
+      'demo-password',
+    )
+    const uid = user.user.uid
+    const productIds = Array.from({ length: 5 }, (_, index) => 'recovery-product-' + index)
+    const [db] = await Promise.all(productIds.map((productId) => seed(uid, productId, 3)))
+    const items = productIds.map((productId) => createCartItem(product(productId, 3)))
+    const idToken = await user.user.getIdToken()
+    const headers = { authorization: 'Bearer ' + idToken, 'content-type': 'application/json' }
+    const cart = db.collection('carts').doc(uid)
+    try {
+      const request = {
+        id: crypto.randomUUID(),
+        startedAt: Date.now(),
+        revision: null,
+        items,
+      }
+      const patch = (payload: unknown, authorization = headers) =>
+        cartApi.fetch(
+          new Request('http://localhost/api/cart', {
+            method: 'PATCH',
+            headers: authorization,
+            body: JSON.stringify(payload),
+          }),
+        )
+      expect((await patch(request, { ...headers, authorization: '' })).status).toBe(401)
+      expect((await patch({ ...request, userId: 'other' })).status).toBe(400)
+      expect((await patch(request)).status).toBe(200)
+      const stored: unknown = (await cart.get()).get('updatedAt')
+      if (!(stored instanceof Timestamp)) throw new Error('Missing cart revision')
+      const input = {
+        ...checkoutFixture(productIds[0]),
+        items: productIds.map((productId) => ({ productId, quantity: 1 })),
+        review: {
+          prices: Object.fromEntries(productIds.map((productId) => [productId, 1_500_000])),
+          shippingInCents: 599_000,
+        },
+        cartRevision: stored.seconds + ':' + stored.nanoseconds,
+        requireCurrentCart: true as const,
+      }
+      const lookup = (id: string, authorization = headers) =>
+        api.fetch(
+          new Request('http://localhost/api/orders?checkoutId=' + id, { headers: authorization }),
+        )
+      expect((await lookup(input.checkoutId)).status).toBe(404)
+      expect(
+        (await lookup(input.checkoutId, { ...headers, authorization: 'Bearer a.b.c' })).status,
+      ).toBe(401)
+      const create = (body: typeof input) =>
+        api.fetch(
+          new Request('http://localhost/api/orders', {
+            method: 'POST',
+            headers,
+            body: JSON.stringify(body),
+          }),
+        )
+      const [first, second] = await Promise.all([create(input), create(input)])
+      expect([first.status, second.status]).toEqual([200, 200])
+      const recovered = await lookup(input.checkoutId)
+      expect(recovered.headers.get('cache-control')).toBe('no-store')
+      expect(await recovered.json()).toEqual({ ...(await second.json()), status: 'pending' })
+      const duplicate = await create({ ...input, checkoutId: crypto.randomUUID() })
+      expect(await duplicate.json()).toEqual({ code: 'cart-changed' })
+      const receipt = await findCheckout(db, uid, input.checkoutId)
+      expect(receipt).toMatchObject({ status: 'pending', cartCleaned: true })
+      expect(await findCheckout(db, 'other-checkout-owner', input.checkoutId)).toBeNull()
+      expect(
+        (await db.getAll(...productIds.map((id) => db.collection('products').doc(id)))).every(
+          (entry) => entry.get('stock') === 2,
+        ),
+      ).toBe(true)
+      expect((await cart.get()).get('items')).toEqual([])
+      expect((await db.collection('orders').where('userId', '==', uid).get()).size).toBe(1)
+      if (!receipt) throw new Error('Missing recovered order')
+      const operator = token('recovery-admin', true)
+      await transitionOrder(db, operator, receipt.orderId, 'cancelled')
+      await transitionOrder(db, operator, receipt.orderId, 'cancelled')
+      expect(await (await lookup(input.checkoutId)).json()).toMatchObject({ status: 'cancelled' })
+      expect(
+        (await db.getAll(...productIds.map((id) => db.collection('products').doc(id)))).every(
+          (entry) => entry.get('stock') === 3,
+        ),
+      ).toBe(true)
+    } finally {
+      await cart.delete()
+      await signOut(auth)
+    }
+  }, 30000)
 })

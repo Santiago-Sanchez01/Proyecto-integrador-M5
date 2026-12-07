@@ -1,9 +1,19 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { CART_ACTIONS, MAX_CART_LINES } from '../constants/cart'
+import {
+  CART_ACTIONS,
+  CART_STORAGE_KEY,
+  LEGACY_CART_STORAGE_KEY,
+  MAX_CART_LINES,
+} from '../constants/cart'
 import { cartReducer, emptyCart } from '../reducers/cartReducer'
 import { calculateCartSummary } from '../utils/cart.utils'
-import { persistGuestCart, readGuestCart, reconcileGuestStorage } from '../utils/cart-storage'
+import {
+  claimGuestCart,
+  persistGuestCart,
+  readGuestCart,
+  reconcileGuestStorage,
+} from '../utils/cart-storage'
 import { cartChanged, mergeCarts, revalidateCart } from '../utils/cart-sync'
 import type { CartAction, CartItem, CartState, CartSyncStatus, Product } from '../types'
 import { useAuth } from './auth-context'
@@ -36,9 +46,10 @@ export default function CartProvider({ children }: { children: ReactNode }) {
   const [drawerOpen, showDrawer] = useState(false)
   const [message, setMessage] = useState<{ scope: string; text: string } | null>(null)
   const journal = useRef(new Map<string, PendingWrite>())
-  const guestOwner = useRef<{ raw: string; uid: string } | null>(null)
   const current = useRef<Session>(waiting)
   const guestDraft = useRef<CartItem[]>()
+  const guestRevision = useRef<string | null>(null)
+  const observed = useRef<{ epoch: number; items: CartItem[] }>()
   const scopeEpoch = useRef(0)
   const session = stored.scope === scope ? stored : waiting
 
@@ -66,6 +77,7 @@ export default function CartProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const epoch = ++scopeEpoch.current
     let active = true
+    let unsubscribe: (() => void) | undefined
     const invalidate = () => {
       if (scopeEpoch.current === epoch) scopeEpoch.current++
     }
@@ -91,7 +103,12 @@ export default function CartProvider({ children }: { children: ReactNode }) {
           if (!active) return
           const changed = cartChanged(guest.items, items)
           if (changed) notify('Actualizamos los precios, cantidades o disponibilidad del carrito.')
+          if (guest.raw !== readGuestCart().raw) {
+            retry()
+            return
+          }
           const saved = (!changed && !guestDraft.current) || persistGuestCart(items)
+          guestRevision.current = readGuestCart().raw
           guestDraft.current = saved ? undefined : items
           commit(
             { items },
@@ -115,20 +132,25 @@ export default function CartProvider({ children }: { children: ReactNode }) {
         const service = await import('../services/cart.service')
         if (!active) return
         const queued = journal.current.get(uid)
-        if (queued) await flush(uid, queued)
+        if (queued) {
+          try {
+            await flush(uid, queued)
+          } catch (error) {
+            if (!(error instanceof Error) || error.message !== 'cart-write-expired') throw error
+            journal.current.delete(uid)
+            notify('Venció el reintento anterior. Revisá el carrito antes de repetir el cambio.')
+          }
+        }
         if (!active) return
         const cloud = (await service.getCart(uid))?.items ?? []
         if (!active) return
         const availableGuest =
-          guest.raw && guestOwner.current?.raw === guest.raw && guestOwner.current.uid !== uid
-            ? []
-            : guest.items
+          guest.items.length && claimGuestCart(uid, guest.raw) ? guest.items : []
         const candidates = [...cloud, ...availableGuest]
         const products = await productsFor(candidates)
         if (!active) return
         const known = new Set(candidates.map(({ productId }) => productId))
         const verifiedGuest = revalidateCart(availableGuest, products)
-        if (guest.raw && availableGuest.length) guestOwner.current = { raw: guest.raw, uid }
         const items = candidates.length
           ? await service.updateCart(uid, (latest) => {
               // Another tab may add a product after this session reads the catalog.
@@ -144,13 +166,12 @@ export default function CartProvider({ children }: { children: ReactNode }) {
           const remaining = verifiedGuest.filter(
             ({ productId }) => !items.some((item) => item.productId === productId),
           )
-          const reconciled = reconcileGuestStorage(guest.raw, remaining)
+          const reconciled = reconcileGuestStorage(guest.raw, remaining, uid)
           guestDraft.current = reconciled || !remaining.length ? undefined : remaining
           if (remaining.length)
             notify(
               'Algunos productos siguen en tu carrito de invitado porque el carrito de la cuenta está lleno.',
             )
-          if (guestOwner.current?.uid === uid) guestOwner.current = null
         }
         if (
           cartChanged(cloud, revalidateCart(cloud, products)) ||
@@ -159,6 +180,17 @@ export default function CartProvider({ children }: { children: ReactNode }) {
           notify('Actualizamos los precios, cantidades o disponibilidad del carrito.')
         }
         commit({ items }, 'idle')
+        unsubscribe = service.watchCart(
+          uid,
+          (latest) => {
+            if (!active) return
+            observed.current = { epoch, items: latest }
+            if (current.current.status === 'idle') commit({ items: latest }, 'idle')
+          },
+          () => {
+            if (current.current.status === 'idle') commit(current.current.cart, 'error', syncError)
+          },
+        )
       } catch {
         commit({ items: [] }, 'error', syncError)
       }
@@ -166,9 +198,19 @@ export default function CartProvider({ children }: { children: ReactNode }) {
     void Promise.resolve().then(() => {
       if (active) return hydrate()
     })
+    const storageChanged = (event: StorageEvent) => {
+      if (
+        (!event.key || event.key === CART_STORAGE_KEY || event.key === LEGACY_CART_STORAGE_KEY) &&
+        !guestDraft.current
+      )
+        retry()
+    }
+    if (scope === 'guest') window.addEventListener('storage', storageChanged)
     return () => {
       active = false
       invalidate()
+      unsubscribe?.()
+      window.removeEventListener('storage', storageChanged)
     }
   }, [scope, uid, attempt, update, flush])
 
@@ -202,39 +244,53 @@ export default function CartProvider({ children }: { children: ReactNode }) {
       }
       const isAdd = action.type === CART_ACTIONS.ADD_ITEM
       if (!uid) {
-        const saved = persistGuestCart(cart.items)
-        guestDraft.current = saved ? undefined : cart.items
-        update({
-          scope,
-          cart,
-          status: saved ? 'idle' : 'error',
-          error: saved ? null : 'No pudimos guardar el carrito en este navegador.',
-        })
-        if (isAdd) setMessage({ scope, text: 'Agregaste un producto al carrito.' })
+        const epoch = scopeEpoch.current
+        const save = () => {
+          if (scopeEpoch.current !== epoch) return
+          const latest = current.current
+          if (latest.scope !== scope || latest.readOnly || latest.status === 'loading') return
+          if (!guestDraft.current && readGuestCart().raw !== guestRevision.current) {
+            retry()
+            setMessage({
+              scope,
+              text: 'Tu carrito cambió en otra pestaña. Revisalo y repetí el cambio.',
+            })
+            return
+          }
+          const next = latest === before ? cart : cartReducer(latest.cart, action)
+          if (next === latest.cart) return
+          const saved = persistGuestCart(next.items)
+          if (saved) guestRevision.current = readGuestCart().raw
+          guestDraft.current = saved ? undefined : next.items
+          update({
+            scope,
+            cart: next,
+            status: saved ? 'idle' : 'error',
+            error: saved ? null : 'No pudimos guardar el carrito en este navegador.',
+          })
+          if (isAdd) setMessage({ scope, text: 'Agregaste un producto al carrito.' })
+        }
+        if (navigator.locks) {
+          void navigator.locks.request(CART_STORAGE_KEY, save).catch(() => {
+            if (scopeEpoch.current === epoch)
+              setMessage({ scope, text: 'No pudimos guardar el cambio. Volvé a intentar.' })
+          })
+        } else save()
         return
       }
-      const operation: CartOperation = (items) => {
-        if (action.type === CART_ACTIONS.ADD_ITEM) {
-          const product = action.payload.product
-          const desired =
-            cart.items.find(({ productId }) => productId === product.id)?.quantity ?? 0
-          const existing = items.find(({ productId }) => productId === product.id)?.quantity ?? 0
-          if (desired <= existing) return items
-          return cartReducer(
-            { items },
-            { ...action, payload: { product, quantity: desired - existing } },
-          ).items
-        }
-        return cartReducer({ items }, action).items
-      }
+      const operation: CartOperation = (items) => cartReducer({ items }, action).items
       const task = { operation }
       journal.current.set(uid, task)
       const epoch = scopeEpoch.current
+      const beforeObservation = observed.current
       update({ scope, cart, status: 'syncing', error: null })
       void flush(uid, task).then(
         (items) => {
           if (scopeEpoch.current !== epoch) return
-          update({ scope, cart: { items }, status: 'idle', error: null })
+          const latest = observed.current
+          const currentItems =
+            latest?.epoch === epoch && latest !== beforeObservation ? latest.items : items
+          update({ scope, cart: { items: currentItems }, status: 'idle', error: null })
           if (isAdd) {
             const accepted = items.some(
               (item) =>

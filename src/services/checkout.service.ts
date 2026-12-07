@@ -1,6 +1,7 @@
 import { requireUser } from '../data/firestore'
 import { isValidMoneyAmount } from '../utils/validation.utils'
-import { record } from '../utils/checkout-validation'
+import { record, requestId } from '../utils/checkout-validation'
+import { ORDER_STATUSES } from '../constants/orders'
 import type { CheckoutReceipt, CheckoutRequest, CheckoutReview } from '../utils/checkout-validation'
 
 export class CheckoutError extends Error {
@@ -54,22 +55,93 @@ export async function submitOrder(uid: string, input: CheckoutRequest): Promise<
   return { orderId: result.orderId, cartCleaned: result.cartCleaned }
 }
 
-export async function recoveryOrderId(uid: string, checkoutId: string) {
-  const hash = await crypto.subtle.digest(
-    'SHA-256',
-    new TextEncoder().encode(JSON.stringify([uid, checkoutId])),
+export async function lookupCheckout(uid: string, id: string) {
+  const token = await requireUser(uid).getIdToken()
+  const query = new URLSearchParams({ checkoutId: id })
+  const response = await fetch('/api/orders?' + query, {
+    headers: { authorization: 'Bearer ' + token },
+    cache: 'no-store',
+    signal: AbortSignal.timeout(12000),
+  })
+  const result: unknown = await response.json()
+  if (response.status === 404 && record(result) && result.code === 'checkout-not-found') return null
+  if (
+    !response.ok ||
+    !record(result) ||
+    typeof result.orderId !== 'string' ||
+    !/^[a-f0-9]{64}$/.test(result.orderId) ||
+    typeof result.cartCleaned !== 'boolean'
   )
-  return [...new Uint8Array(hash)].map((value) => value.toString(16).padStart(2, '0')).join('')
+    throw new CheckoutError('checkout-unavailable')
+  const status = Object.values(ORDER_STATUSES).find((value) => value === result.status)
+  if (!status) throw new CheckoutError('checkout-unavailable')
+  return { orderId: result.orderId, cartCleaned: result.cartCleaned, status }
 }
 
-export function checkoutMarker(uid: string, next?: string | null) {
-  const key = 'comic-vault:pending-checkout:' + uid
+const markerKey = (uid: string) => 'comic-vault:pending-checkout:' + uid
+const markerLifetime = 24 * 60 * 60 * 1000
+
+function readMarker(storage: Storage, key: string) {
+  const raw = storage.getItem(key)
+  if (requestId(raw)) return { id: raw, createdAt: Date.now() }
   try {
-    if (next === null) sessionStorage.removeItem(key)
-    else if (next !== undefined) sessionStorage.setItem(key, next)
-    const saved = sessionStorage.getItem(key)
-    return saved && /^[0-9a-f-]{36}$/.test(saved) ? saved : null
+    const value: unknown = JSON.parse(raw ?? 'null')
+    return record(value) &&
+      requestId(value.id) &&
+      typeof value.createdAt === 'number' &&
+      Number.isSafeInteger(value.createdAt) &&
+      value.createdAt > 0 &&
+      value.createdAt <= Date.now()
+      ? { id: value.id, createdAt: value.createdAt }
+      : null
   } catch {
     return null
   }
+}
+
+export function checkoutMarker(uid: string, next?: string | null, expected?: string) {
+  const key = markerKey(uid)
+  for (const storage of [() => localStorage, () => sessionStorage]) {
+    try {
+      const target = storage()
+      const current = readMarker(target, key)
+      if (next === undefined) {
+        if (current) return current.id
+      } else if (next === null) {
+        if (!expected || current?.id === expected) target.removeItem(key)
+      } else {
+        if (current?.id !== next)
+          target.setItem(key, JSON.stringify({ id: next, createdAt: Date.now() }))
+        return next
+      }
+    } catch {
+      // An account cart revision still protects purchases without browser storage.
+    }
+  }
+  return null
+}
+
+export function expireCheckoutMarker(uid: string, verifiedAbsent: string) {
+  const key = markerKey(uid)
+  for (const storage of [() => localStorage, () => sessionStorage]) {
+    try {
+      const saved = readMarker(storage(), key)
+      if (saved?.id === verifiedAbsent && Date.now() - saved.createdAt >= markerLifetime) {
+        checkoutMarker(uid, null, verifiedAbsent)
+        return true
+      }
+    } catch {
+      continue
+    }
+  }
+  return false
+}
+
+export function withCheckoutLock<T>(uid: string, operation: () => Promise<T>) {
+  try {
+    if (navigator.locks) return navigator.locks.request(markerKey(uid), operation)
+  } catch {
+    // Some contexts disable Web Locks. Firestore still atomically compares the cart revision.
+  }
+  return operation()
 }

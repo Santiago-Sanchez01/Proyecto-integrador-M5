@@ -21,6 +21,7 @@ import type { Product } from '../../types'
 import { normalizeSearchText } from '../../utils/search.utils'
 import type { ProductRevision } from '../../services/admin-data'
 import { checkoutFixture } from '../fixtures/checkout.fixture'
+import { record } from '../../utils/checkout-validation'
 
 const uid = 'admin-integration-' + crypto.randomUUID()
 const password = 'admin-local-password'
@@ -319,4 +320,53 @@ describe('admin claims, catalog, order endpoint and verified images', () => {
       code: 'upload-expired',
     })
   }, 30000)
+  it('rejects a live customer token and a disabled administrator before touching upload state', async () => {
+    const { auth: admin } = checkoutAdmin()
+    const identity = await admin.createUser({
+      email: 'revoked-media-' + crypto.randomUUID() + '@example.test',
+      password,
+    })
+    try {
+      const signIn = async () => {
+        const response = await fetch(
+          'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=demo-api-key',
+          {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ email: identity.email, password, returnSecureToken: true }),
+          },
+        )
+        const session: unknown = await response.json()
+        if (!record(session) || typeof session.idToken !== 'string')
+          throw new Error('No emulator token')
+        return session.idToken
+      }
+      const customerToken = await signIn()
+      const mediaIntent = { id: crypto.randomUUID() }
+      expect(
+        (
+          await finalize.fetch(
+            request('/api/admin/uploads/finalize', 'POST', mediaIntent, customerToken),
+          )
+        ).status,
+      ).toBe(403)
+      await admin.setCustomUserClaims(identity.uid, { admin: true })
+      const adminToken = await signIn()
+      expect(
+        (
+          await finalize.fetch(
+            request('/api/admin/uploads/finalize', 'POST', mediaIntent, adminToken),
+          )
+        ).status,
+      ).toBe(404)
+      await admin.updateUser(identity.uid, { disabled: true })
+      const denied = await finalize.fetch(
+        request('/api/admin/uploads/finalize', 'POST', mediaIntent, adminToken),
+      )
+      expect(denied.status).toBe(401)
+      expect(await denied.json()).toEqual({ code: 'unauthenticated' })
+    } finally {
+      await admin.deleteUser(identity.uid)
+    }
+  })
 })

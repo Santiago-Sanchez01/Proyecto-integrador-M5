@@ -12,7 +12,11 @@ import { createMockProduct } from '../fixtures/product.fixture'
 import { guestAuth } from '../test-auth'
 import type { CartItem } from '../../types'
 
-vi.mock('../../services/cart.service', () => ({ getCart: vi.fn(), updateCart: vi.fn() }))
+vi.mock('../../services/cart.service', () => ({
+  getCart: vi.fn(),
+  updateCart: vi.fn(),
+  watchCart: vi.fn(() => () => undefined),
+}))
 vi.mock('../../services/product.service', () => ({ getActiveProductsByIds: vi.fn() }))
 
 const product = createMockProduct({ stock: 10 })

@@ -1,5 +1,10 @@
 ﻿import { Timestamp } from 'firebase/firestore'
-import { MAX_CART_LINES, MAX_CART_QUANTITY } from '../constants/cart.js'
+import {
+  CART_DOCUMENT_VERSION,
+  LEGACY_CART_LINES,
+  MAX_CART_LINES,
+  MAX_CART_QUANTITY,
+} from '../constants/cart.js'
 import {
   COMIC_SUBCATEGORIES,
   COLLECTIBLE_SUBCATEGORIES,
@@ -295,16 +300,24 @@ export function readUser(uid: string, value: unknown): UserProfile {
   return { ...value, ...domainDates(value), uid }
 }
 
-export function readCart(uid: string, value: unknown): Cart {
+export function readCartFields(uid: string, value: unknown) {
   if (
     !validId(uid) ||
     !record(value) ||
     value.userId !== uid ||
     !validateCartItems(value.items) ||
-    !timestamp(value.updatedAt)
+    (value.version === undefined
+      ? value.items.length > LEGACY_CART_LINES
+      : value.version !== CART_DOCUMENT_VERSION)
   )
     throw new InvalidDocumentError('cart')
-  return { userId: uid, items: value.items, updatedAt: value.updatedAt.toDate() }
+  return { userId: uid, items: value.items, updatedAt: value.updatedAt }
+}
+
+export function readCart(uid: string, value: unknown): Cart {
+  const fields = readCartFields(uid, value)
+  if (!timestamp(fields.updatedAt)) throw new InvalidDocumentError('cart')
+  return { ...fields, updatedAt: fields.updatedAt.toDate() }
 }
 
 export function readOrder(id: string, value: unknown): Order {

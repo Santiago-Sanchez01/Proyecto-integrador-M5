@@ -9,12 +9,22 @@ import { record, documentId } from '../src/utils/checkout-validation.js'
 import type { CheckoutRequest, CheckoutReceipt } from '../src/utils/checkout-validation.js'
 import type { Order, OrderItem, OrderStatus } from '../src/types/index.js'
 import { ORDER_STATUSES } from '../src/constants/orders.js'
-import { MAX_CART_LINES, MAX_CART_QUANTITY } from '../src/constants/cart.js'
+import { CART_DOCUMENT_VERSION, MAX_CART_LINES, MAX_CART_QUANTITY } from '../src/constants/cart.js'
 import { OrderError } from './order-errors.js'
 import { readProductFields, validateCartItems, email, text } from '../src/data/documents.js'
 
 const digest = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex')
 export const checkoutOrderId = (uid: string, checkoutId: string) => digest([uid, checkoutId])
+
+export async function findCheckout(db: Firestore, uid: string, checkoutId: string) {
+  if (!documentId(uid)) throw new OrderError(403, 'permission-denied')
+  const orderId = checkoutOrderId(uid, checkoutId)
+  const order = await db.collection('orders').doc(orderId).get()
+  if (!order.exists || order.get('userId') !== uid) return null
+  const status = Object.values(ORDER_STATUSES).find((value) => value === order.get('status'))
+  if (!status) throw new OrderError(409, 'invalid-order')
+  return { orderId, status, cartCleaned: order.get('cartCleaned') === true }
+}
 
 export async function createOrder(
   db: Firestore,
@@ -24,7 +34,7 @@ export async function createOrder(
   if (!documentId(actor.uid) || !email(actor.email)) throw new OrderError(403, 'profile-required')
   const buyerEmail = actor.email
   const orderId = checkoutOrderId(actor.uid, input.checkoutId)
-  const { cartRevision, ...confirmed } = input
+  const { cartRevision, requireCurrentCart, ...confirmed } = input
   const fingerprint = digest(confirmed)
   const order = db.collection('orders').doc(orderId)
   const cart = db.collection('carts').doc(actor.uid)
@@ -45,6 +55,25 @@ export async function createOrder(
     )
     const displayName: unknown = profileSnapshot.get('displayName')
     if (!text(displayName)) throw new OrderError(403, 'profile-required')
+    const updatedAt: unknown = cartSnapshot.get('updatedAt')
+    const original: unknown = cartSnapshot.get('items')
+    const sameRevision =
+      cartSnapshot.get('userId') === actor.uid &&
+      updatedAt instanceof Timestamp &&
+      cartRevision === updatedAt.seconds + ':' + updatedAt.nanoseconds
+    if (
+      (requireCurrentCart || cartSnapshot.get('version') === CART_DOCUMENT_VERSION) &&
+      (!sameRevision ||
+        !validateCartItems(original) ||
+        original.length !== input.items.length ||
+        input.items.some(
+          (line) =>
+            !original.some(
+              (item) => item.productId === line.productId && item.quantity === line.quantity,
+            ),
+        ))
+    )
+      throw new OrderError(409, 'cart-changed')
     const lines: OrderItem[] = inventory.map((snapshot, index) => {
       const { quantity, productId } = input.items[index]
       if (!snapshot.exists) throw new OrderError(409, 'product-unavailable', { productId })
@@ -76,12 +105,8 @@ export async function createOrder(
       })
     }
     const now = Timestamp.now()
-    const updatedAt: unknown = cartSnapshot.get('updatedAt')
-    const original: unknown = cartSnapshot.get('items')
     const cartCleaned =
-      cartSnapshot.get('userId') === actor.uid &&
-      updatedAt instanceof Timestamp &&
-      cartRevision === updatedAt.seconds + ':' + updatedAt.nanoseconds &&
+      sameRevision &&
       validateCartItems(original) &&
       lines.every((line) =>
         original.some(

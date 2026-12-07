@@ -6,11 +6,15 @@ export const CART_ACTIONS = {
   SET_ITEMS: 'SET_ITEMS',
 } as const
 
-export const CART_STORAGE_KEY = 'comic-vault:guest-cart'
+export const LEGACY_CART_STORAGE_KEY = 'comic-vault:guest-cart'
+export const CART_STORAGE_KEY = 'comic-vault:guest-cart:v2'
 
-export const CART_STORAGE_VERSION = 1
+export const CART_STORAGE_VERSION = 2
 
 export const MIN_CART_QUANTITY = 1
 
-export const MAX_CART_LINES = 4
+export const LEGACY_CART_LINES = 4
+export const MAX_CART_LINES = 12
+export const CART_DOCUMENT_VERSION = 2
+export const CART_WRITE_WINDOW_MS = 5 * 60 * 1000
 export const MAX_CART_QUANTITY = 99

@@ -1,8 +1,10 @@
 import type { Plugin } from 'vite'
 import { CATALOG_MEDIA_ROUTE, IMAGE_LIMIT } from '../src/utils/catalog-image'
+import { CART_BODY_LIMIT } from '../src/utils/cart-write'
 
 const apiModules: Record<string, string> = {
   '/api/orders': '/api/orders.ts',
+  '/api/cart': '/api/cart.ts',
   '/api/admin/order-status': '/api/admin/order-status.ts',
   '/api/admin/products': '/api/admin/products.ts',
   '/api/admin/uploads/presign': '/api/admin/uploads/presign.ts',
@@ -46,7 +48,9 @@ export function demoCheckout(): Plugin {
             for await (const chunk of incoming) {
               const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk))
               bytes += buffer.length
-              if (bytes > (isMockMedia ? IMAGE_LIMIT : 16384)) {
+              if (
+                bytes > (isMockMedia ? IMAGE_LIMIT : path === '/api/cart' ? CART_BODY_LIMIT : 16384)
+              ) {
                 outgoing.writeHead(413, {
                   'content-type': 'application/json',
                   'cache-control': 'no-store',

@@ -102,6 +102,15 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'photoURL', 'updatedAt']);
     }
 
+    match /users/{uid}/wishlist/{productId} {
+      allow get, delete: if owner(uid);
+      allow list: if owner(uid) && request.query.limit <= 60;
+      allow create: if owner(uid)
+        && productId.matches('^[a-zA-Z0-9_-]{1,128}$')
+        && request.resource.data.keys().hasOnly(['productId'])
+        && request.resource.data.productId == productId;
+    }
+
     function cartItem(item) {
       return item is map && item.size() == 8
         && item.keys().hasOnly(['productId', 'name', 'category', 'image', 'unitPriceInCents', 'currency', 'quantity', 'stock'])

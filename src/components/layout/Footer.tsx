@@ -42,7 +42,13 @@ export default function Footer() {
             </Link>
           </nav>
         </div>
-        <p className="mt-8 border-t border-vault-border pt-5 text-xs text-vault-muted">
+        <p className="mt-8 max-w-3xl border-t border-vault-border pt-5 text-sm leading-relaxed text-vault-secondary">
+          COMIC VAULT es un proyecto educativo independiente. Las compras son simuladas y no generan
+          cobros ni envíos reales. COMIC VAULT no tiene afiliación oficial, patrocinio ni aval de
+          las marcas, editoriales, fabricantes o titulares representados. Las marcas y obras
+          pertenecen a sus respectivos titulares.
+        </p>
+        <p className="mt-3 text-xs text-vault-secondary">
           © {new Date().getFullYear()} Comic Vault · Argentina. Proyecto académico de e-commerce.
         </p>
       </Container>

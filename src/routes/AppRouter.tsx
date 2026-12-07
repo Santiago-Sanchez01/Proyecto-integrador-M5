@@ -14,6 +14,7 @@ const AccountPage = lazy(() => import('../pages/auth/AccountPage'))
 const ShopPage = lazy(() => import('../pages/store/ShopRoute'))
 const ProductDetailPage = lazy(() => import('../pages/store/ProductDetailPage'))
 const CartPage = lazy(() => import('../pages/store/CartPage'))
+const WishlistPage = lazy(() => import('../pages/store/WishlistPage'))
 const PlaygroundPage = import.meta.env.DEV ? lazy(() => import('../pages/PlaygroundPage')) : null
 const AdminLayout = lazy(() => import('../layouts/AdminLayout'))
 const AdminDashboard = lazy(() => import('../pages/admin/AdminDashboard'))
@@ -36,6 +37,7 @@ export default function AppRouter() {
             <Route path="shop" element={<ShopPage />} />
             <Route path="products/:id" element={<ProductDetailPage />} />
             <Route path="cart" element={<CartPage />} />
+            <Route path="wishlist" element={<WishlistPage />} />
             <Route element={<GuestRoute />}>
               <Route path="login" element={<AuthPage key="login" mode="login" />} />
               <Route path="register" element={<AuthPage key="register" mode="register" />} />

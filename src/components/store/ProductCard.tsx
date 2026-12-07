@@ -1,43 +1,20 @@
+import { lazy, Suspense, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CATEGORY_LABELS } from '../../constants/categories'
 import { formatPrice } from '../../utils/money.utils'
 import type { Product } from '../../types'
 import { Badge } from '../ui/Controls'
 import AddToCartButton from '../cart/AddToCartButton'
+import { PLACEHOLDER_IMAGE, ProductImage } from './ProductImage'
+import WishlistButton from './WishlistButton'
 
-export const PLACEHOLDER_IMAGE = '/images/catalog-placeholder.svg'
-
-export function ProductImage({
-  url,
-  alt,
-  className = '',
-  eager = false,
-}: {
-  url?: string
-  alt: string
-  className?: string
-  eager?: boolean
-}) {
-  return (
-    <img
-      src={url || PLACEHOLDER_IMAGE}
-      alt={url && url !== PLACEHOLDER_IMAGE ? alt : 'Imagen provisoria de ' + alt}
-      className={className}
-      loading={eager ? 'eager' : 'lazy'}
-      onError={(event) => {
-        if (event.currentTarget.getAttribute('src') !== PLACEHOLDER_IMAGE) {
-          event.currentTarget.src = PLACEHOLDER_IMAGE
-          event.currentTarget.alt = 'Imagen provisoria de ' + alt
-        }
-      }}
-    />
-  )
-}
+const QuickView = lazy(() => import('./QuickView'))
 
 export default function ProductCard({ product }: { product: Product }) {
+  const [trigger, setTrigger] = useState<HTMLButtonElement | null>(null)
   return (
-    <article className="group relative min-w-0 overflow-hidden rounded-lg border border-vault-border bg-vault-surface transition-colors hover:border-vault-gold/60">
-      <div className="relative aspect-[4/5] overflow-hidden bg-black">
+    <article className="relative min-w-0 overflow-hidden rounded-lg border border-vault-border bg-vault-surface transition-colors hover:border-vault-gold/60">
+      <div className="relative aspect-[3/4] overflow-hidden bg-vault-elevated p-3">
         <ProductImage
           url={product.images[0]?.url}
           alt={
@@ -45,7 +22,7 @@ export default function ProductCard({ product }: { product: Product }) {
               ? product.name
               : product.images[0]?.alt || product.name
           }
-          className="h-full w-full object-contain motion-safe:transition-transform motion-safe:group-hover:scale-105"
+          className="h-full w-full object-contain"
         />
         <div className="absolute left-2 top-2 flex flex-wrap gap-1">
           {product.stock === 0 ? (
@@ -54,6 +31,11 @@ export default function ProductCard({ product }: { product: Product }) {
             product.featured && <Badge tone="gold">Destacado</Badge>
           )}
         </div>
+        <WishlistButton
+          id={product.id}
+          name={product.name}
+          className="absolute right-2 top-2 z-10"
+        />
       </div>
       <div className="space-y-1.5 p-3 sm:p-4">
         <p className="text-xs font-semibold uppercase tracking-wider text-vault-gold">
@@ -72,10 +54,30 @@ export default function ProductCard({ product }: { product: Product }) {
         </p>
         <p className="pt-1 font-semibold">{formatPrice(product.priceInCents)}</p>
         {product.stock > 0 && <p className="text-xs text-vault-secondary">Disponible</p>}
-        <div className="relative z-10">
+        <div className="relative z-10 grid gap-2">
           <AddToCartButton product={product} />
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            aria-label={'Vista rápida: ' + product.name}
+            className="min-h-11 rounded-md px-2 text-sm font-semibold text-vault-gold hover:bg-vault-background focus-visible:outline focus-visible:outline-2 focus-visible:outline-vault-gold"
+            onClick={(event) => setTrigger(event.currentTarget)}
+          >
+            Vista rápida
+          </button>
         </div>
       </div>
+      {trigger && (
+        <Suspense
+          fallback={
+            <p role="status" className="sr-only">
+              Abriendo vista rápida…
+            </p>
+          }
+        >
+          <QuickView productId={product.id} trigger={trigger} onDismiss={() => setTrigger(null)} />
+        </Suspense>
+      )}
     </article>
   )
 }

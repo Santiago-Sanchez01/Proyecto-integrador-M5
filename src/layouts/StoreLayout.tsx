@@ -4,9 +4,11 @@ import Header from '../components/layout/Header'
 import Footer from '../components/layout/Footer'
 import { Container } from '../components/ui/Layout'
 import CartOverlay from '../components/cart/CartOverlay'
+import { useWishlist } from '../contexts/wishlist-context'
 
 export default function StoreLayout() {
   const { pathname, hash } = useLocation()
+  const wishlist = useWishlist()
   const previousPath = useRef(pathname)
   const main = useRef<HTMLElement>(null)
   useEffect(() => {
@@ -40,6 +42,14 @@ export default function StoreLayout() {
       </main>
       <Footer />
       <CartOverlay />
+      {wishlist.notice && (
+        <div
+          role="status"
+          className="fixed bottom-20 right-4 z-40 max-w-[calc(100%-2rem)] rounded-md border border-vault-gold/50 bg-vault-surface px-4 py-2 text-sm shadow-xl"
+        >
+          {wishlist.notice}
+        </div>
+      )}
     </div>
   )
 }

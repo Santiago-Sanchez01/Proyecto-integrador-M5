@@ -8,6 +8,7 @@ import {
   getDocFromServer,
   getDocsFromServer,
   getFirestore,
+  limit,
   query,
   serverTimestamp,
   setDoc,
@@ -46,6 +47,30 @@ const seedProduct = createSeedCatalog()[0]
 afterAll(() => Promise.all(apps.map((app) => deleteApp(app))))
 
 describe('Firestore rules and persistence against the local emulator', () => {
+  it('isolates wishlist items and validates the bounded query and document shape', async () => {
+    const path = 'users/rules-alice/wishlist'
+    const item = doc(alice, path, 'title')
+    await expect(setDoc(item, { productId: 'title' })).resolves.toBeUndefined()
+    await expect(
+      getDocsFromServer(query(collection(alice, path), limit(60))),
+    ).resolves.toMatchObject({ size: 1 })
+    await expect(getDocsFromServer(collection(alice, path))).rejects.toMatchObject({
+      code: 'permission-denied',
+    })
+    await expect(getDocFromServer(doc(bob, path, 'title'))).rejects.toMatchObject({
+      code: 'permission-denied',
+    })
+    await expect(
+      getDocsFromServer(query(collection(adminDb, path), limit(60))),
+    ).rejects.toMatchObject({ code: 'permission-denied' })
+    await expect(setDoc(doc(alice, path, 'bad'), { productId: 'wrong' })).rejects.toMatchObject({
+      code: 'permission-denied',
+    })
+    await expect(
+      setDoc(doc(alice, path, 'extra'), { productId: 'extra', price: 10 }),
+    ).rejects.toMatchObject({ code: 'permission-denied' })
+    await expect(deleteDoc(item)).resolves.toBeUndefined()
+  })
   it('validates catalog writes and allows public queries constrained to active products', async () => {
     const payload = {
       ...productDocument(seedProduct),

@@ -1,7 +1,7 @@
 import type { CheckoutTotals, OrderItem, ShippingDetails, PaymentDetails } from '../../types'
 import { PAYMENT_METHOD_LABELS, SHIPPING_METHOD_LABELS } from '../../constants/checkout'
 import { formatPrice } from '../../utils/money.utils'
-import { ProductImage } from './ProductCard'
+import { ProductImage } from './ProductImage'
 
 export default function OrderSummary({
   items,

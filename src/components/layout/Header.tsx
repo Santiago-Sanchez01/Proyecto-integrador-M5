@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ChevronDown, Menu, Search, ShoppingBag, UserRound, X } from 'lucide-react'
+import { ChevronDown, Heart, Menu, Search, ShoppingBag, UserRound, X } from 'lucide-react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import Logo from '../common/Logo'
 import { useCart } from '../../contexts/cart-context'
@@ -115,6 +115,9 @@ function NavigationHeader() {
           <SearchForm />
         </div>
         <div className="flex shrink-0">
+          <Link className={iconClass} to="/wishlist" aria-label="Mi Bóveda">
+            <Heart size={21} aria-hidden />
+          </Link>
           <Link className={iconClass} to="/account" aria-label="Mi cuenta">
             <UserRound size={21} aria-hidden />
           </Link>

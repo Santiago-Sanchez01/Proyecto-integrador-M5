@@ -3,7 +3,7 @@ import { Minus, Plus, Trash2 } from 'lucide-react'
 import { useCart } from '../../contexts/cart-context'
 import { formatPrice, calculateLineSubtotal } from '../../utils/money.utils'
 import { MAX_CART_QUANTITY } from '../../constants/cart'
-import { ProductImage } from '../store/ProductCard'
+import { ProductImage } from '../store/ProductImage'
 import { Button, ButtonLink } from '../ui/Controls'
 import { Feedback, SkeletonGrid } from '../ui/Layout'
 

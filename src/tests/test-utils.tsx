@@ -6,6 +6,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { AuthContext } from '../contexts/auth-context'
 import CartProvider from '../contexts/CartProvider'
 import CartOverlay from '../components/cart/CartOverlay'
+import WishlistProvider from '../contexts/WishlistProvider'
 import { guestAuth } from './test-auth'
 
 interface CustomRenderOptions extends Omit<RenderOptions, 'wrapper'> {
@@ -20,7 +21,7 @@ function renderWithProviders(ui: ReactElement, options: CustomRenderOptions = {}
       <MemoryRouter initialEntries={initialEntries}>
         <AuthContext.Provider value={guestAuth}>
           <CartProvider>
-            {children}
+            <WishlistProvider>{children}</WishlistProvider>
             <CartOverlay />
           </CartProvider>
         </AuthContext.Provider>

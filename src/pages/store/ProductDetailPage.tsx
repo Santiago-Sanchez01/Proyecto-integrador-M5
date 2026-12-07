@@ -1,6 +1,4 @@
 import { useRef, useState } from 'react'
-import { useCart } from '../../contexts/cart-context'
-import { MAX_CART_QUANTITY } from '../../constants/cart'
 import { useParams } from 'react-router-dom'
 import { ZoomIn } from 'lucide-react'
 import { getProduct, listProducts } from '../../services/product.service'
@@ -10,7 +8,7 @@ import { catalogUrl } from '../../utils/catalog-query'
 import { createRequestCache, useRequest } from '../../hooks/useRequest'
 import { DataServiceError } from '../../data/firestore'
 import type { Product, ProductCategory } from '../../types'
-import { Button, ButtonLink, Select } from '../../components/ui/Controls'
+import { Button, ButtonLink } from '../../components/ui/Controls'
 import {
   Breadcrumbs,
   Container,
@@ -19,7 +17,10 @@ import {
   SkeletonGrid,
 } from '../../components/ui/Layout'
 import ProductGrid from '../../components/store/ProductGrid'
-import { PLACEHOLDER_IMAGE, ProductImage } from '../../components/store/ProductCard'
+import { PLACEHOLDER_IMAGE, ProductImage } from '../../components/store/ProductImage'
+import WishlistButton from '../../components/store/WishlistButton'
+import ProductQuantity from '../../components/store/ProductQuantity'
+import { useProductQuantity } from '../../hooks/useProductQuantity'
 
 const productCache = createRequestCache<Product | null>()
 const relatedCache = createRequestCache<Awaited<ReturnType<typeof listProducts>>>()
@@ -79,7 +80,7 @@ function Gallery({ product }: { product: Product }) {
         type="button"
         aria-label="Ampliar imagen del producto"
         onClick={() => dialog.current?.showModal()}
-        className="relative block aspect-[5/6] w-full overflow-hidden rounded-lg border border-vault-border bg-black"
+        className="relative block aspect-[3/4] w-full overflow-hidden rounded-lg border border-vault-border bg-vault-elevated p-3 sm:p-4"
       >
         <ProductImage url={image?.url} alt={alt} className="h-full w-full object-contain" eager />
         <ZoomIn
@@ -140,11 +141,7 @@ function Related({ category, productId }: { category: ProductCategory; productId
 }
 
 function Details({ product }: { product: Product }) {
-  const cart = useCart()
-  const [requested, setRequested] = useState(1)
-  const inCart = cart.items.find(({ productId }) => productId === product.id)?.quantity ?? 0
-  const remaining = Math.max(0, Math.min(product.stock, MAX_CART_QUANTITY) - inCart)
-  const quantity = Math.min(requested, Math.max(1, remaining))
+  const { cart, inCart, remaining, quantity, setRequested } = useProductQuantity(product)
   const specs = specifications(product).filter(([, value]) =>
     typeof value === 'string' ? value.length > 0 : typeof value === 'number',
   )
@@ -178,21 +175,7 @@ function Details({ product }: { product: Product }) {
             {product.description}
           </p>
           {inCart > 0 && <p className="text-sm text-vault-secondary">En tu carrito: {inCart}</p>}
-          {remaining > 0 && (
-            <div className="max-w-40">
-              <Select
-                label="Cantidad"
-                value={quantity}
-                onChange={(event) => setRequested(Number(event.target.value))}
-              >
-                {Array.from({ length: remaining }, (_, index) => (
-                  <option key={index} value={index + 1}>
-                    {index + 1}
-                  </option>
-                ))}
-              </Select>
-            </div>
-          )}
+          <ProductQuantity quantity={quantity} remaining={remaining} onChange={setRequested} />
           {specs.length > 0 && (
             <section className="border-t border-vault-border pt-5">
               <h2 className="mb-2 text-3xl">Ficha técnica</h2>
@@ -207,17 +190,20 @@ function Details({ product }: { product: Product }) {
             </section>
           )}
           <div className="sticky bottom-0 z-10 space-y-1 border-t border-vault-border bg-vault-background py-3 md:static">
-            <Button
-              disabled={!remaining || !cart.canEdit}
-              className="w-full"
-              onClick={() => cart.addItem(product, quantity)}
-            >
-              {product.stock
-                ? remaining
-                  ? 'Agregar al carrito'
-                  : 'Stock en carrito'
-                : 'Producto agotado'}
-            </Button>
+            <div className="flex gap-2">
+              <Button
+                disabled={!remaining || !cart.canEdit}
+                className="w-full"
+                onClick={() => cart.addItem(product, quantity)}
+              >
+                {product.stock
+                  ? remaining
+                    ? 'Agregar al carrito'
+                    : 'Stock en carrito'
+                  : 'Producto agotado'}
+              </Button>
+              <WishlistButton id={product.id} name={product.name} />
+            </div>
             <p className="text-center text-sm text-vault-secondary">
               Agregar al carrito no reserva stock.
             </p>

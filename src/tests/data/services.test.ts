@@ -6,24 +6,25 @@ import {
   getDoc,
   getDocs,
   getDocsFromServer,
+  getDocFromServer,
   getFirestore,
   limit,
   orderBy,
   query,
   queryEqual,
-  setDoc,
   where,
 } from 'firebase/firestore'
 import type { DocumentData, QueryDocumentSnapshot, QuerySnapshot } from 'firebase/firestore'
 
-import { getProduct, listProducts } from '../../services/product.service'
-import { getCart, saveCart } from '../../services/cart.service'
+import { getProduct, listHomeShelf, listProducts } from '../../services/product.service'
+import { getCart, saveCart, updateCart } from '../../services/cart.service'
 import { getUserProfile, updateUserProfile } from '../../services/user.service'
 import { listAdminOrders, listMyOrders } from '../../services/order.service'
 
 const state = vi.hoisted(() => ({
   user: null as null | {
     uid: string
+    getIdToken?: () => Promise<string>
     getIdTokenResult: () => Promise<{ claims: { admin?: boolean } }>
   },
 }))
@@ -44,6 +45,7 @@ vi.mock('firebase/firestore', async (importOriginal) => ({
   getDoc: vi.fn(),
   getDocs: vi.fn(),
   getDocsFromServer: vi.fn(),
+  getDocFromServer: vi.fn(),
   setDoc: vi.fn(),
   updateDoc: vi.fn(),
 }))
@@ -63,6 +65,9 @@ class SnapshotFixture {
 
   data() {
     return { stock: -1 }
+  }
+  get() {
+    return undefined
   }
 }
 describe('Firebase service boundaries', () => {
@@ -107,14 +112,64 @@ describe('Firebase service boundaries', () => {
   it('keeps profile and cart operations tied to the current Firebase account', async () => {
     state.user = null
     await expect(getCart('alice')).rejects.toMatchObject({ code: 'unauthenticated' })
-    state.user = { uid: 'alice', getIdTokenResult: async () => ({ claims: {} }) }
+    state.user = {
+      uid: 'alice',
+      getIdToken: async () => 'local.token.value',
+      getIdTokenResult: async () => ({ claims: {} }),
+    }
     await expect(getUserProfile('bob')).rejects.toMatchObject({ code: 'permission-denied' })
     await expect(saveCart('bob', [])).rejects.toMatchObject({ code: 'permission-denied' })
     await expect(updateUserProfile({ displayName: '  ' })).rejects.toMatchObject({
       code: 'invalid-profile',
     })
+    vi.mocked(getDocFromServer, { partial: true }).mockResolvedValueOnce(new SnapshotFixture())
+    const api = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(Response.json({ items: [] }))
     await expect(saveCart('alice', [])).resolves.toBeUndefined()
-    expect(vi.mocked(setDoc).mock.calls[0][1]).toMatchObject({ userId: 'alice', items: [] })
+    expect(api).toHaveBeenCalledWith('/api/cart', expect.objectContaining({ method: 'PATCH' }))
+    expect(JSON.parse(String(api.mock.calls[0][1]?.body))).toMatchObject({
+      items: [],
+      revision: null,
+    })
+  })
+
+  it('fetches only the four active entries the home shelf renders', async () => {
+    vi.mocked(getDocsFromServer, { partial: true }).mockResolvedValueOnce({ docs: [] })
+    await expect(listHomeShelf('featured')).resolves.toEqual([])
+    const [actual] = vi.mocked(getDocsFromServer).mock.calls[0]
+    expect(
+      queryEqual(
+        actual,
+        query(
+          collection(db, 'products'),
+          where('active', '==', true),
+          where('featured', '==', true),
+          limit(4),
+        ),
+      ),
+    ).toBe(true)
+  })
+
+  it('reuses the exact cart command after losing a response and rebases when the server rejects the revision', async () => {
+    state.user = {
+      uid: 'alice',
+      getIdToken: async () => 'local.token.value',
+      getIdTokenResult: async () => ({ claims: {} }),
+    }
+    vi.mocked(getDocFromServer, { partial: true }).mockResolvedValue(new SnapshotFixture())
+    const api = vi
+      .spyOn(globalThis, 'fetch')
+      .mockRejectedValueOnce(new TypeError('connection lost'))
+      .mockResolvedValueOnce(Response.json({ items: [] }))
+      .mockResolvedValueOnce(Response.json({ code: 'cart-revision-changed' }, { status: 409 }))
+      .mockResolvedValueOnce(Response.json({ items: [] }))
+    const clear = () => []
+    await expect(updateCart('alice', clear)).rejects.toMatchObject({ code: 'unexpected' })
+    await expect(updateCart('alice', clear)).resolves.toEqual([])
+    expect(api.mock.calls[0][1]?.body).toEqual(api.mock.calls[1][1]?.body)
+    expect(getDocFromServer).toHaveBeenCalledTimes(1)
+    await expect(updateCart('alice', clear)).resolves.toEqual([])
+    expect(api.mock.calls[2][1]?.body).not.toEqual(api.mock.calls[3][1]?.body)
+    expect(getDocFromServer).toHaveBeenCalledTimes(3)
   })
 
   it('filters customer orders by authenticated UID and checks the administrator claim', async () => {

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import {
   ARGENTINA_PROVINCES,
   SHIPPING_METHOD_LABELS,
@@ -21,6 +21,14 @@ const fields = [
   ['additionalInfo', 'Información adicional (opcional)', 350],
 ] as const
 
+const autofill: Partial<Record<(typeof fields)[number][0], string>> = {
+  recipientName: 'shipping name',
+  phone: 'shipping tel',
+  apartment: 'shipping address-line2',
+  city: 'shipping address-level2',
+  postalCode: 'shipping postal-code',
+}
+
 export default function ShippingForm({
   shipping,
   name,
@@ -31,9 +39,18 @@ export default function ShippingForm({
   onValid: (value: ShippingDetails) => void
 }) {
   const [invalid, setInvalid] = useState(false)
+  const errorId = useId()
+  const errorSummary = useRef<HTMLParagraphElement>(null)
+  useEffect(() => {
+    if (invalid) errorSummary.current?.focus()
+  }, [invalid])
   return (
     <form
       className="space-y-4"
+      aria-describedby={invalid ? errorId : undefined}
+      onChange={() => {
+        if (invalid) setInvalid(false)
+      }}
       onSubmit={(event) => {
         event.preventDefault()
         const data = new FormData(event.currentTarget)
@@ -62,12 +79,14 @@ export default function ShippingForm({
             label={label}
             maxLength={max}
             type={key === 'phone' ? 'tel' : 'text'}
+            autoComplete={autofill[key]}
             defaultValue={shipping?.address[key] ?? (key === 'recipientName' ? name : '')}
             required={key !== 'apartment' && key !== 'additionalInfo'}
           />
         ))}
         <Select
           name="province"
+          autoComplete="shipping address-level1"
           label="Provincia"
           defaultValue={shipping?.address.province ?? ''}
           required
@@ -90,7 +109,9 @@ export default function ShippingForm({
         Tarifas simuladas. Envío estándar gratis desde {formatPrice(FREE_SHIPPING_MINIMUM)}.
       </p>
       {invalid && (
-        <p role="alert">Revisá los datos obligatorios, el teléfono y el código postal.</p>
+        <p id={errorId} ref={errorSummary} tabIndex={-1} role="alert">
+          Revisá los datos obligatorios, el teléfono y el código postal.
+        </p>
       )}
       <Button type="submit">Continuar al pago</Button>
     </form>

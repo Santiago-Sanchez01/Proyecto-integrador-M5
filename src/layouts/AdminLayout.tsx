@@ -1,4 +1,4 @@
-import { Suspense, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { Button, ButtonLink } from '../components/ui/Controls'
 import { Breadcrumbs } from '../components/ui/Layout'
@@ -7,6 +7,13 @@ import { useAuth } from '../contexts/auth-context'
 export default function AdminLayout() {
   const auth = useAuth()
   const path = useLocation().pathname
+  const previous = useRef(path)
+  const main = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (previous.current === path) return
+    previous.current = path
+    main.current?.focus()
+  }, [path])
   const [error, setError] = useState(false)
   const [busy, setBusy] = useState(false)
   const isProducts = path.startsWith('/admin/products')
@@ -64,7 +71,7 @@ export default function AdminLayout() {
         </div>
         {error && <p role="alert">No pudimos cerrar la sesión.</p>}
       </aside>
-      <main id="admin-content" tabIndex={-1} className="min-w-0">
+      <main id="admin-content" ref={main} tabIndex={-1} className="min-w-0">
         <Breadcrumbs
           items={[
             { label: 'Administración', to: '/admin' },

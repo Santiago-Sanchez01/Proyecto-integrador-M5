@@ -5,7 +5,7 @@ import { renderWithProviders } from '../test-utils'
 import { createMockProduct } from '../fixtures/product.fixture'
 
 vi.mock('../../services/product.service', () => ({
-  listProducts: vi.fn(async () => ({ products: [createMockProduct()], nextCursor: null })),
+  listHomeShelf: vi.fn(async () => [createMockProduct()]),
 }))
 
 describe('HomePage', () => {

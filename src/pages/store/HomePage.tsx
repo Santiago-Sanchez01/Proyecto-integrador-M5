@@ -1,7 +1,7 @@
 import { BookOpen, Box, Layers, Shirt, Sparkles } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import vaultLogo from '../../assets/vault-logo.svg'
-import { listProducts } from '../../services/product.service'
+import { listHomeShelf } from '../../services/product.service'
 import { CATEGORY_LABELS } from '../../constants/categories'
 import { catalogUrl } from '../../utils/catalog-query'
 import { createRequestCache, useRequest } from '../../hooks/useRequest'
@@ -9,9 +9,9 @@ import { Button, ButtonLink } from '../../components/ui/Controls'
 import { Container, Feedback, SectionHeading, SkeletonGrid } from '../../components/ui/Layout'
 import ProductGrid from '../../components/store/ProductGrid'
 
-const shelfCache = createRequestCache<Awaited<ReturnType<typeof listProducts>>>()
+const shelfCache = createRequestCache<Awaited<ReturnType<typeof listHomeShelf>>>()
 const loadShelf = (key: string) =>
-  shelfCache(key, () => listProducts(key === 'recent' ? { by: 'recent' } : { by: 'featured' }))
+  shelfCache(key, () => listHomeShelf(key === 'recent' ? 'recent' : 'featured'))
 const icons = { comics: BookOpen, collectibles: Box, merchandising: Shirt }
 
 function Shelf({ variant, title }: { variant: 'recent' | 'featured'; title: string }) {
@@ -37,8 +37,8 @@ function Shelf({ variant, title }: { variant: 'recent' | 'featured'; title: stri
           </Feedback>
         )}
         {state.status === 'ready' &&
-          (state.data.products.length ? (
-            <ProductGrid products={state.data.products.slice(0, 4)} />
+          (state.data.length ? (
+            <ProductGrid products={state.data} />
           ) : (
             <Feedback kind="empty" title="Todavía no hay productos en esta selección" />
           ))}

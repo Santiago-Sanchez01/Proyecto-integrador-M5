@@ -29,7 +29,12 @@ export default function StoreLayout() {
         Saltar al contenido
       </a>
       <Header />
-      <main id="main-content" ref={main} tabIndex={-1} className="flex-1 focus:outline-none">
+      <main
+        id="main-content"
+        ref={main}
+        tabIndex={-1}
+        className="min-h-[calc(100svh-4rem)] flex-1 focus:outline-none"
+      >
         <Suspense
           fallback={
             <Container className="py-12">

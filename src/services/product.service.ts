@@ -133,6 +133,15 @@ export function listProducts(filter?: ProductFilter, cursor?: ProductCursor) {
   })
 }
 
+export function listHomeShelf(by: 'recent' | 'featured') {
+  return runDataOperation(async () => {
+    const snapshot = await getDocsFromServer(
+      query(products(), where('active', '==', true), ...filters({ by }), limit(4)),
+    )
+    return snapshot.docs.map((entry) => decodeSnapshot(entry, readProduct))
+  })
+}
+
 export function createProduct(product: Product) {
   return runDataOperation(async () => {
     const value = productDocument(product)

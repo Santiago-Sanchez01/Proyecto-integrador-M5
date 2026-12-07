@@ -103,6 +103,26 @@ describe('wishlist reconciliation', () => {
     expect(readGuestWishlist()).toEqual([])
   })
 
+  it('preserves a newer server snapshot when an earlier write finishes', async () => {
+    let receive: ((ids: string[]) => void) | undefined
+    let finish: (() => void) | undefined
+    vi.mocked(readWishlist).mockResolvedValue(['already-saved'])
+    vi.mocked(watchWishlist).mockImplementation((_uid, listener) => {
+      receive = listener
+      return vi.fn()
+    })
+    vi.mocked(saveWishlistItems).mockReturnValue(new Promise<void>((resolve) => (finish = resolve)))
+
+    const view = setup(account('alice'))
+    await waitFor(() => expect(view.result.current.ids).toEqual(['already-saved']))
+    act(() => view.result.current.toggle('new-item'))
+    await waitFor(() => expect(saveWishlistItems).toHaveBeenCalledWith('alice', ['new-item'], true))
+    act(() => receive?.(['already-saved', 'from-another-tab']))
+    await act(async () => finish?.())
+    expect(view.result.current.busy).toBe(false)
+    expect(view.result.current.ids).toEqual(['already-saved', 'from-another-tab'])
+  })
+
   it('does not retry another account’s pending guest merge after remount', async () => {
     saveGuestWishlist(['draft'])
     vi.mocked(readWishlist).mockResolvedValue(['remote'])

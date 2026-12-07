@@ -57,11 +57,30 @@ describe('Firestore rules and persistence against the local emulator', () => {
     await expect(getDocsFromServer(collection(alice, path))).rejects.toMatchObject({
       code: 'permission-denied',
     })
-    await expect(getDocFromServer(doc(bob, path, 'title'))).rejects.toMatchObject({
+    await expect(
+      getDocsFromServer(query(collection(alice, path), limit(61))),
+    ).rejects.toMatchObject({ code: 'permission-denied' })
+    for (const db of [publicDb, bob, adminDb]) {
+      await expect(getDocFromServer(doc(db, path, 'title'))).rejects.toMatchObject({
+        code: 'permission-denied',
+      })
+      await expect(getDocsFromServer(query(collection(db, path), limit(60)))).rejects.toMatchObject(
+        { code: 'permission-denied' },
+      )
+      await expect(
+        setDoc(doc(db, path, 'private'), { productId: 'private' }),
+      ).rejects.toMatchObject({
+        code: 'permission-denied',
+      })
+      await expect(deleteDoc(doc(db, path, 'title'))).rejects.toMatchObject({
+        code: 'permission-denied',
+      })
+    }
+    await expect(updateDoc(item, { productId: 'title' })).rejects.toMatchObject({
       code: 'permission-denied',
     })
     await expect(
-      getDocsFromServer(query(collection(adminDb, path), limit(60))),
+      setDoc(doc(alice, path, 'a'.repeat(129)), { productId: 'a'.repeat(129) }),
     ).rejects.toMatchObject({ code: 'permission-denied' })
     await expect(setDoc(doc(alice, path, 'bad'), { productId: 'wrong' })).rejects.toMatchObject({
       code: 'permission-denied',

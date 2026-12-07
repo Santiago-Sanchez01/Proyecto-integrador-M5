@@ -130,16 +130,13 @@ export default function WishlistProvider({ children }: { children: ReactNode }) 
       .then(({ saveWishlistItems }) => saveWishlistItems(uid, [id], saved))
       .then(() => {
         if (activeScope.current !== scope) return
-        setSession((previous) =>
-          previous.scope === scope
-            ? { ...previous, ids: wishlistReducer(previous.ids, { id, saved }) }
-            : previous,
-        )
         confirm()
       })
       .catch(() => {
         if (activeScope.current === scope) {
-          setSession((previous) => ({ ...previous, error: syncError }))
+          setSession((previous) =>
+            previous.scope === scope ? { ...previous, error: syncError } : previous,
+          )
           setNotice({ scope, text: syncError })
         }
       })

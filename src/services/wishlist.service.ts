@@ -20,7 +20,12 @@ export async function readWishlist(uid: string) {
 export function watchWishlist(uid: string, receive: (ids: string[]) => void, fail: () => void) {
   return onSnapshot(
     bounded(uid),
-    (snapshot) => receive(wishlistIds(snapshot.docs.map(({ id }) => id))),
+    { includeMetadataChanges: true },
+    (snapshot) => {
+      if (!snapshot.metadata.fromCache && !snapshot.metadata.hasPendingWrites) {
+        receive(wishlistIds(snapshot.docs.map(({ id }) => id)))
+      }
+    },
     fail,
   )
 }

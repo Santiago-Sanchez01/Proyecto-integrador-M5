@@ -4,9 +4,9 @@ E-commerce académico argentino de cómics, coleccionables y merchandising. Proy
 
 Producción oficial · [Comic Vault](https://proyecto-integrador-m5.vercel.app/)
 
-La versión 0.4.0 agrega el checkout de compra simulada y el historial de pedidos. Consultá el [plan de publicación de v0.4.0](docs/release-v0.4.0.md) para conocer el estado de la infraestructura y las verificaciones pendientes.
+El checkout de compra simulada y el historial de pedidos están disponibles en producción. Consultá el [plan de publicación de v0.4.0](docs/release-v0.4.0.md) para conocer su historial de despliegue y recuperación.
 
-El [panel administrativo del Milestone 08](docs/admin-dashboard.md) está publicado en v0.5.0. El [candidato v0.6.0](docs/release-v0.6.0.md) prepara imágenes en Cloudflare R2 privado y se puede probar en local con emuladores sin credenciales R2. Consultá la [decisión de arquitectura](docs/adr/001-cloud-storage-provider.md), el [plan independiente de filtros](docs/admin-filters-hotfix.md) y el [registro histórico de infraestructura AWS](docs/aws-catalog-media.md).
+La [versión 0.6.0](docs/release-v0.6.0.md) integra la gestión de imágenes del [panel administrativo](docs/admin-dashboard.md) con Cloudflare R2 privado. Firebase verifica el claim de administrador y el backend valida y publica las imágenes como WebP. En local se puede probar con emuladores sin credenciales R2. El cambio de proveedor respondió al bloqueo de verificación de la cuenta AWS y todavía requiere aceptación académica. Consultá la [decisión de arquitectura](docs/adr/001-cloud-storage-provider.md), la [resolución de filtros](docs/admin-filters-hotfix.md) y el [registro histórico de infraestructura AWS](docs/aws-catalog-media.md).
 
 ## Desarrollo local
 
@@ -28,6 +28,7 @@ npm run format:check
 npm run typecheck
 npm run lint
 npm test
+npm run test:emulator
 npm run test:coverage
 npm run build
 npm audit

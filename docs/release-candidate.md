@@ -1,5 +1,7 @@
 # Milestone 10 — Candidato v0.8.0-rc.1
 
+Esta página conserva la evidencia del candidato. La [revisión de v0.8.0](release-v0.8.0.md) endurece la validación de revisiones heredadas y define el deployment de recuperación antes de permitir migraciones.
+
 ## Carrito y recuperación
 
 - Firestore conserva `carts/{uid}`. La primera escritura mediante `PATCH /api/cart` migra el documento a `version: 2`. La lectura sigue aceptando documentos heredados de hasta cuatro líneas. La versión nueva acepta hasta 12 productos distintos y 99 unidades por línea. Mantiene UID, líneas, fecha y un registro acotado de reintentos. Las reglas limitan el acceso al titular, preservan las escrituras heredadas sobre documentos sin versión y bloquean la escritura directa y el borrado de documentos migrados.

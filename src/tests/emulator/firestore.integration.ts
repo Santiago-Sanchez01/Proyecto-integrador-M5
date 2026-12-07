@@ -19,6 +19,7 @@ import {
 import { createSeedCatalog } from '../../data/catalog'
 import { productDocument, readProduct } from '../../data/documents'
 import { seedCatalog } from '../../data/seed'
+import { createCartItem } from '../../utils/cart.utils'
 import { getActiveProductsByIds, listProducts } from '../../services/product.service'
 
 vi.mock('../../config/firebase', () => ({
@@ -256,21 +257,33 @@ describe('Firestore rules and persistence against the local emulator', () => {
     vi.stubEnv('FIREBASE_CHECKOUT_USE_EMULATORS', 'true')
     const { db } = admin()
     const target = db.collection('carts').doc('rules-migrated')
-    await target.set({
-      userId: 'rules-migrated',
-      version: 2,
-      items: [],
-      writes: [],
-      updatedAt: new Date(),
-    })
     try {
       const owner = client('migrated-client', { sub: 'rules-migrated' })
       const ref = doc(owner, 'carts', 'rules-migrated')
+      const items = Array.from({ length: 12 }, (_, index) =>
+        createCartItem({ ...seedProduct, id: 'legacy-race-' + index }),
+      )
+      const v1 = {
+        userId: 'rules-migrated',
+        items: items.slice(0, 4),
+        updatedAt: serverTimestamp(),
+      }
+      await setDoc(ref, v1)
+      const staleBrowserItems = (await getDocFromServer(ref)).get('items')
+      expect(staleBrowserItems).toHaveLength(4)
+      await target.set({
+        userId: 'rules-migrated',
+        version: 2,
+        items,
+        writes: [],
+        updatedAt: new Date(),
+      })
       await expect(getDocFromServer(ref)).resolves.toMatchObject({ id: 'rules-migrated' })
-      await expect(
-        setDoc(ref, { userId: 'rules-migrated', items: [], updatedAt: serverTimestamp() }),
-      ).rejects.toMatchObject({ code: 'permission-denied' })
+      await expect(setDoc(ref, { ...v1, items: staleBrowserItems })).rejects.toMatchObject({
+        code: 'permission-denied',
+      })
       await expect(deleteDoc(ref)).rejects.toMatchObject({ code: 'permission-denied' })
+      expect((await getDocFromServer(ref)).data()).toMatchObject({ version: 2, items })
       for (const other of [bob, adminDb, publicDb])
         await expect(getDocFromServer(doc(other, 'carts', 'rules-migrated'))).rejects.toMatchObject(
           { code: 'permission-denied' },

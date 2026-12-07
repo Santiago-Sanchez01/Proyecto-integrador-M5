@@ -9,9 +9,9 @@ import { record, documentId } from '../src/utils/checkout-validation.js'
 import type { CheckoutRequest, CheckoutReceipt } from '../src/utils/checkout-validation.js'
 import type { Order, OrderItem, OrderStatus } from '../src/types/index.js'
 import { ORDER_STATUSES } from '../src/constants/orders.js'
-import { CART_DOCUMENT_VERSION, MAX_CART_LINES, MAX_CART_QUANTITY } from '../src/constants/cart.js'
+import { MAX_CART_LINES, MAX_CART_QUANTITY } from '../src/constants/cart.js'
 import { OrderError } from './order-errors.js'
-import { readProductFields, validateCartItems, email, text } from '../src/data/documents.js'
+import { readCartFields, readProductFields, email, text } from '../src/data/documents.js'
 
 const digest = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex')
 export const checkoutOrderId = (uid: string, checkoutId: string) => digest([uid, checkoutId])
@@ -34,8 +34,8 @@ export async function createOrder(
   if (!documentId(actor.uid) || !email(actor.email)) throw new OrderError(403, 'profile-required')
   const buyerEmail = actor.email
   const orderId = checkoutOrderId(actor.uid, input.checkoutId)
-  const { cartRevision, requireCurrentCart, ...confirmed } = input
-  const fingerprint = digest(confirmed)
+  const { checkoutId, items, shipping, payment, review, cartRevision } = input
+  const fingerprint = digest({ checkoutId, items, shipping, payment, review })
   const order = db.collection('orders').doc(orderId)
   const cart = db.collection('carts').doc(actor.uid)
   const products = input.items.map(({ productId }) => db.collection('products').doc(productId))
@@ -55,23 +55,19 @@ export async function createOrder(
     )
     const displayName: unknown = profileSnapshot.get('displayName')
     if (!text(displayName)) throw new OrderError(403, 'profile-required')
-    const updatedAt: unknown = cartSnapshot.get('updatedAt')
-    const original: unknown = cartSnapshot.get('items')
-    const sameRevision =
-      cartSnapshot.get('userId') === actor.uid &&
-      updatedAt instanceof Timestamp &&
-      cartRevision === updatedAt.seconds + ':' + updatedAt.nanoseconds
+    const stored = cartSnapshot.exists ? readCartFields(actor.uid, cartSnapshot.data()) : null
+    const updatedAt = stored?.updatedAt
     if (
-      (requireCurrentCart || cartSnapshot.get('version') === CART_DOCUMENT_VERSION) &&
-      (!sameRevision ||
-        !validateCartItems(original) ||
-        original.length !== input.items.length ||
-        input.items.some(
-          (line) =>
-            !original.some(
-              (item) => item.productId === line.productId && item.quantity === line.quantity,
-            ),
-        ))
+      !stored ||
+      !(updatedAt instanceof Timestamp) ||
+      cartRevision !== updatedAt.seconds + ':' + updatedAt.nanoseconds ||
+      stored.items.length !== input.items.length ||
+      input.items.some(
+        (line) =>
+          !stored.items.some(
+            (item) => item.productId === line.productId && item.quantity === line.quantity,
+          ),
+      )
     )
       throw new OrderError(409, 'cart-changed')
     const lines: OrderItem[] = inventory.map((snapshot, index) => {
@@ -105,14 +101,8 @@ export async function createOrder(
       })
     }
     const now = Timestamp.now()
-    const cartCleaned =
-      sameRevision &&
-      validateCartItems(original) &&
-      lines.every((line) =>
-        original.some(
-          (item) => item.productId === line.productId && item.quantity >= line.quantity,
-        ),
-      )
+    // Prior receipts retain their original result. New orders consume the matching cart.
+    const cartCleaned = true
     const document: Omit<Order, 'id' | 'createdAt' | 'updatedAt' | 'statusHistory'> = {
       checkoutId: input.checkoutId,
       userId: actor.uid,
@@ -139,14 +129,7 @@ export async function createOrder(
       if (typeof stock !== 'number') throw new OrderError(409, 'product-unavailable')
       transaction.update(snapshot.ref, { stock: stock - lines[index].quantity, updatedAt: now })
     })
-    if (cartCleaned) {
-      const bought = new Map(lines.map((line) => [line.productId, line.quantity]))
-      const items = original.flatMap((item) => {
-        const quantity = item.quantity - (bought.get(item.productId) ?? 0)
-        return quantity > 0 ? [{ ...item, quantity }] : []
-      })
-      transaction.update(cart, { items, updatedAt: now })
-    }
+    transaction.update(cart, { items: [], updatedAt: now })
     return { orderId, cartCleaned }
   })
 }

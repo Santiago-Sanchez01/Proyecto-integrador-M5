@@ -56,6 +56,17 @@ afterEach(() => {
 })
 
 describe('wishlist reconciliation', () => {
+  it('retains a guest item that cannot be merged because the account list is full', async () => {
+    const ids = Array.from({ length: 60 }, (_, index) => 'saved-' + index)
+    saveGuestWishlist(['guest-overflow'])
+    vi.mocked(readWishlist).mockResolvedValue(ids)
+    vi.mocked(watchWishlist).mockReturnValue(vi.fn())
+    const view = setup(account('alice'))
+    await waitFor(() => expect(view.result.current.error).toMatch(/liberá espacio/i))
+    expect(view.result.current.ids).toHaveLength(60)
+    expect(readGuestWishlist()).toEqual(['guest-overflow'])
+    expect(saveWishlistItems).not.toHaveBeenCalled()
+  })
   it('validates and deduplicates persisted IDs and persists guest toggles across mounts', async () => {
     expect(wishlistIds(['z', 'a', 'a', '../invalid', 3])).toEqual(['a', 'z'])
     expect(wishlistReducer(['a'], { id: 'a', saved: false })).toEqual([])

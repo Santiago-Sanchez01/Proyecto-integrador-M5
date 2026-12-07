@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { Timestamp } from 'firebase-admin/firestore'
+import type { Firestore } from 'firebase-admin/firestore'
 import type { DecodedIdToken } from 'firebase-admin/auth'
 import { createUserWithEmailAndPassword, signOut } from 'firebase/auth'
 import { auth } from '../../config/firebase'
@@ -13,6 +14,7 @@ import { getOrder, listMyOrders } from '../../services/order.service'
 import { createCartItem } from '../../utils/cart.utils'
 import { normalizeSearchText } from '../../utils/search.utils'
 import { checkoutFixture } from '../fixtures/checkout.fixture'
+import { checkoutShipping } from '../../utils/checkout.utils'
 
 beforeAll(() => vi.stubEnv('FIREBASE_CHECKOUT_USE_EMULATORS', 'true'))
 const token = (uid: string, admin = false): DecodedIdToken => ({
@@ -59,6 +61,19 @@ async function seed(uid: string, id: string, stock: number, active = true) {
     db.collection('users').doc(uid).set({ displayName: 'Demo' }),
   ])
   return db
+}
+
+async function legacyRevision(db: Firestore, uid: string, ids: string[]) {
+  const updatedAt = Timestamp.now()
+  await db
+    .collection('carts')
+    .doc(uid)
+    .set({
+      userId: uid,
+      updatedAt,
+      items: ids.map((id) => createCartItem(product(id, 10))),
+    })
+  return updatedAt.seconds + ':' + updatedAt.nanoseconds
 }
 
 describe('privileged transaction with the Firestore emulator', () => {
@@ -157,6 +172,7 @@ describe('privileged transaction with the Firestore emulator', () => {
       await expect(
         createOrder(db, actor, {
           ...input,
+          cartRevision: await legacyRevision(db, actor.uid, ['order-available', other]),
           items: [...input.items, { productId: other, quantity: 1 }],
           review: { ...input.review, prices: { ...input.review.prices, [other]: 1_500_000 } },
         }),
@@ -165,6 +181,7 @@ describe('privileged transaction with the Firestore emulator', () => {
     await expect(
       createOrder(db, actor, {
         ...input,
+        cartRevision: await legacyRevision(db, actor.uid, ['order-available']),
         review: { ...input.review, prices: { 'order-available': 1 } },
       }),
     ).rejects.toMatchObject({ code: 'price-changed' })
@@ -175,9 +192,11 @@ describe('privileged transaction with the Firestore emulator', () => {
     const db = await seed('order-first', 'order-last-unit', 1)
     await db.collection('users').doc('order-second').set({ displayName: 'Demo' })
     const input = checkoutFixture('order-last-unit')
+    const first = await legacyRevision(db, 'order-first', ['order-last-unit'])
+    const second = await legacyRevision(db, 'order-second', ['order-last-unit'])
     const results = await Promise.allSettled([
-      createOrder(db, token('order-first'), input),
-      createOrder(db, token('order-second'), input),
+      createOrder(db, token('order-first'), { ...input, cartRevision: first }),
+      createOrder(db, token('order-second'), { ...input, cartRevision: second }),
     ])
     const winner = results.find((result) => result.status === 'fulfilled')
     const loser = results.find((result) => result.status === 'rejected')
@@ -200,7 +219,7 @@ describe('privileged transaction with the Firestore emulator', () => {
       code: 'invalid-transition',
     })
   }, 30000)
-  it('keeps concurrent cart changes and verifies a real emulator token through the endpoint', async () => {
+  it('rejects a stale legacy checkout before touching stock and accepts the exact revision', async () => {
     const user = await createUserWithEmailAndPassword(
       auth,
       'order-' + crypto.randomUUID() + '@example.test',
@@ -210,32 +229,45 @@ describe('privileged transaction with the Firestore emulator', () => {
       const uid = user.user.uid
       const db = await seed(uid, 'order-real-token', 3)
       const previous = Timestamp.fromMillis(Date.now() - 1000)
+      const latest = Timestamp.now()
       await db
         .collection('carts')
         .doc(uid)
         .set({
           userId: uid,
-          updatedAt: Timestamp.now(),
+          updatedAt: latest,
           items: [createCartItem(product('order-real-token', 3), 2)],
         })
       const input = {
         ...checkoutFixture('order-real-token'),
         cartRevision: previous.seconds + ':' + previous.nanoseconds,
       }
-      const response = await api.fetch(
-        new Request('http://localhost/api/orders', {
-          method: 'POST',
-          headers: {
-            authorization: 'Bearer ' + (await user.user.getIdToken()),
-            'content-type': 'application/json',
-          },
-          body: JSON.stringify(input),
-        }),
-      )
+      const bearer = await user.user.getIdToken()
+      const send = (body: typeof input) =>
+        api.fetch(
+          new Request('http://localhost/api/orders', {
+            method: 'POST',
+            headers: {
+              authorization: 'Bearer ' + bearer,
+              'content-type': 'application/json',
+            },
+            body: JSON.stringify(body),
+          }),
+        )
+      const stale = await send(input)
+      expect(stale.status).toBe(409)
+      expect(await stale.json()).toEqual({ code: 'cart-changed' })
+      expect((await db.collection('products').doc('order-real-token').get()).get('stock')).toBe(3)
+      expect((await db.collection('carts').doc(uid).get()).get('items')).toHaveLength(1)
+      const confirmed = checkoutFixture('order-real-token', 2)
+      const response = await send({
+        ...confirmed,
+        cartRevision: latest.seconds + ':' + latest.nanoseconds,
+      })
       expect(response.status).toBe(200)
       const result = await response.json()
-      expect(result.cartCleaned).toBe(false)
-      expect((await db.collection('carts').doc(uid).get()).get('items')).toHaveLength(1)
+      expect(result.cartCleaned).toBe(true)
+      expect((await db.collection('carts').doc(uid).get()).get('items')).toHaveLength(0)
       expect((await getOrder(result.orderId))?.userId).toBe(uid)
       expect((await listMyOrders()).map(({ id }) => id)).toContain(result.orderId)
     } finally {
@@ -249,7 +281,7 @@ describe('privileged transaction with the Firestore emulator', () => {
       'demo-password',
     )
     const uid = user.user.uid
-    const productIds = Array.from({ length: 5 }, (_, index) => 'recovery-product-' + index)
+    const productIds = Array.from({ length: 12 }, (_, index) => 'recovery-product-' + index)
     const [db] = await Promise.all(productIds.map((productId) => seed(uid, productId, 3)))
     const items = productIds.map((productId) => createCartItem(product(productId, 3)))
     const idToken = await user.user.getIdToken()
@@ -272,6 +304,10 @@ describe('privileged transaction with the Firestore emulator', () => {
         )
       expect((await patch(request, { ...headers, authorization: '' })).status).toBe(401)
       expect((await patch({ ...request, userId: 'other' })).status).toBe(400)
+      expect((await patch('x'.repeat(65 * 1024))).status).toBe(413)
+      expect((await patch({ ...request, items: [{ ...items[0], quantity: 100 }] })).status).toBe(
+        400,
+      )
       expect((await patch(request)).status).toBe(200)
       const stored: unknown = (await cart.get()).get('updatedAt')
       if (!(stored instanceof Timestamp)) throw new Error('Missing cart revision')
@@ -280,7 +316,7 @@ describe('privileged transaction with the Firestore emulator', () => {
         items: productIds.map((productId) => ({ productId, quantity: 1 })),
         review: {
           prices: Object.fromEntries(productIds.map((productId) => [productId, 1_500_000])),
-          shippingInCents: 599_000,
+          shippingInCents: checkoutShipping(productIds.length * 1_500_000, 'standard'),
         },
         cartRevision: stored.seconds + ':' + stored.nanoseconds,
         requireCurrentCart: true as const,
@@ -311,6 +347,9 @@ describe('privileged transaction with the Firestore emulator', () => {
       const receipt = await findCheckout(db, uid, input.checkoutId)
       expect(receipt).toMatchObject({ status: 'pending', cartCleaned: true })
       expect(await findCheckout(db, 'other-checkout-owner', input.checkoutId)).toBeNull()
+      expect(
+        (await create({ ...input, shipping: { ...input.shipping, method: 'express' } })).status,
+      ).toBe(409)
       expect(
         (await db.getAll(...productIds.map((id) => db.collection('products').doc(id)))).every(
           (entry) => entry.get('stock') === 2,

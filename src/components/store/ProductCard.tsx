@@ -7,8 +7,9 @@ import { Badge } from '../ui/Controls'
 import AddToCartButton from '../cart/AddToCartButton'
 import { PLACEHOLDER_IMAGE, ProductImage } from './ProductImage'
 import WishlistButton from './WishlistButton'
+import { QUICK_VIEW_ENABLED } from '../../config/storefront'
 
-const QuickView = lazy(() => import('./QuickView'))
+const QuickView = QUICK_VIEW_ENABLED ? lazy(() => import('./QuickView')) : null
 
 export default function ProductCard({ product }: { product: Product }) {
   const [trigger, setTrigger] = useState<HTMLButtonElement | null>(null)
@@ -56,18 +57,20 @@ export default function ProductCard({ product }: { product: Product }) {
         {product.stock > 0 && <p className="text-xs text-vault-secondary">Disponible</p>}
         <div className="relative z-10 grid gap-2">
           <AddToCartButton product={product} />
-          <button
-            type="button"
-            aria-haspopup="dialog"
-            aria-label={'Vista rápida: ' + product.name}
-            className="min-h-11 rounded-md px-2 text-sm font-semibold text-vault-gold hover:bg-vault-background focus-visible:outline focus-visible:outline-2 focus-visible:outline-vault-gold"
-            onClick={(event) => setTrigger(event.currentTarget)}
-          >
-            Vista rápida
-          </button>
+          {QUICK_VIEW_ENABLED && (
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              aria-label={'Vista rápida: ' + product.name}
+              className="min-h-11 rounded-md px-2 text-sm font-semibold text-vault-gold hover:bg-vault-background focus-visible:outline focus-visible:outline-2 focus-visible:outline-vault-gold"
+              onClick={(event) => setTrigger(event.currentTarget)}
+            >
+              Vista rápida
+            </button>
+          )}
         </div>
       </div>
-      {trigger && (
+      {QuickView && trigger && (
         <Suspense
           fallback={
             <p role="status" className="sr-only">

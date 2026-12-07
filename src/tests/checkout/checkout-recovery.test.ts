@@ -36,9 +36,17 @@ describe('checkout marker persistence', () => {
   it('migrates recovery from a v0.7 tab and can run with no browser lock manager', async () => {
     sessionStorage.setItem(key, id)
     expect(checkoutMarker(uid)).toBe(id)
+    expect(localStorage.getItem(key)).toContain(id)
     expect(await withCheckoutLock(uid, async () => 'verified')).toBe('verified')
     checkoutMarker(uid, null, id)
     expect(sessionStorage.getItem(key)).toBeNull()
+  })
+
+  it('keeps a known intent visible if the wall clock moves backwards', () => {
+    localStorage.setItem(key, JSON.stringify({ id, createdAt: Date.now() + 60000 }))
+    expect(checkoutMarker(uid)).toBe(id)
+    expect(expireCheckoutMarker(uid, id)).toBe(false)
+    checkoutMarker(uid, null, id)
   })
 
   it('executes a confirmation inside the per-account Web Lock when available', async () => {

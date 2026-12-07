@@ -4,7 +4,7 @@ import type { ContextType, ReactNode } from 'react'
 import { AuthContext } from '../../contexts/auth-context'
 import { useCart } from '../../contexts/cart-context'
 import CartProvider from '../../contexts/CartProvider'
-import { getCart, updateCart } from '../../services/cart.service'
+import { getCart, updateCart, watchCart } from '../../services/cart.service'
 import { getActiveProductsByIds } from '../../services/product.service'
 import { persistGuestCart, readGuestCart } from '../../utils/cart-storage'
 import { createCartItem } from '../../utils/cart.utils'
@@ -135,6 +135,56 @@ describe('useCart', () => {
     await act(async () =>
       deliver?.({ userId: 'slow', items: [createCartItem(product)], updatedAt: new Date() }),
     )
+    expect(hook.result.current.items).toEqual([])
+  })
+
+  it('keeps the newer remote snapshot when a write completes with an older result', async () => {
+    let receive: ((items: CartItem[]) => void) | undefined
+    let complete: ((items: CartItem[]) => void) | undefined
+    const remote = createCartItem(createMockProduct({ id: 'added-in-another-tab' }))
+    vi.mocked(getCart).mockResolvedValue(null)
+    vi.mocked(watchCart).mockImplementationOnce((_uid, callback) => {
+      receive = callback
+      return () => undefined
+    })
+    vi.mocked(updateCart).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          complete = resolve
+        }),
+    )
+    const hook = setup(account('alice'))
+    await waitFor(() => expect(hook.result.current.syncStatus).toBe('idle'))
+    act(() => hook.result.current.addItem(product))
+    await waitFor(() => expect(updateCart).toHaveBeenCalledTimes(1))
+    act(() => receive?.([createCartItem(product), remote]))
+    await act(async () => complete?.([createCartItem(product)]))
+    expect(hook.result.current.items).toEqual([createCartItem(product), remote])
+  })
+
+  it('checks the confirmed cart after an expired write and ignores observations from the previous UID', async () => {
+    let receive: ((items: CartItem[]) => void) | undefined
+    const detach = vi.fn()
+    vi.mocked(getCart).mockResolvedValue(null)
+    vi.mocked(watchCart).mockImplementationOnce((_uid, callback) => {
+      receive = callback
+      return detach
+    })
+    vi.mocked(updateCart)
+      .mockRejectedValueOnce(new Error('network'))
+      .mockRejectedValueOnce(new Error('cart-write-expired'))
+    const hook = setup(account('alice'))
+    await waitFor(() => expect(hook.result.current.syncStatus).toBe('idle'))
+    act(() => hook.result.current.addItem(product))
+    await waitFor(() => expect(hook.result.current.syncStatus).toBe('error'))
+    act(() => hook.result.current.retry())
+    await waitFor(() => expect(hook.result.current.syncStatus).toBe('idle'))
+    expect(hook.result.current.items).toEqual([])
+    expect(hook.result.current.notice).toMatch(/reintento anterior/i)
+    hook.changeSession(account('bob'))
+    await waitFor(() => expect(hook.result.current.syncStatus).toBe('idle'))
+    act(() => receive?.([createCartItem(product)]))
+    expect(detach).toHaveBeenCalled()
     expect(hook.result.current.items).toEqual([])
   })
 })

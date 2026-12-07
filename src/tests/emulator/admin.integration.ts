@@ -21,6 +21,7 @@ import type { Product } from '../../types'
 import { normalizeSearchText } from '../../utils/search.utils'
 import type { ProductRevision } from '../../services/admin-data'
 import { checkoutFixture } from '../fixtures/checkout.fixture'
+import { createCartItem } from '../../utils/cart.utils'
 import { record } from '../../utils/checkout-validation'
 
 const uid = 'admin-integration-' + crypto.randomUUID()
@@ -161,10 +162,19 @@ describe('admin claims, catalog, order endpoint and verified images', () => {
       .doc(draft.id)
       .set({ ...shaped, createdAt: Timestamp.now(), updatedAt: Timestamp.now() })
     const signed = await adminAuth.verifyIdToken(await auth.currentUser!.getIdToken())
+    const revision = Timestamp.now()
+    await db
+      .collection('carts')
+      .doc(buyer.uid)
+      .set({
+        userId: buyer.uid,
+        items: [createCartItem(draft)],
+        updatedAt: revision,
+      })
     const order = await createOrder(
       db,
       { ...signed, uid: buyer.uid, email: buyer.email },
-      checkoutFixture(draft.id),
+      { ...checkoutFixture(draft.id), cartRevision: revision.seconds + ':' + revision.nanoseconds },
     )
     const patch = () =>
       orderStatus.fetch(

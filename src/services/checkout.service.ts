@@ -90,8 +90,7 @@ function readMarker(storage: Storage, key: string) {
       requestId(value.id) &&
       typeof value.createdAt === 'number' &&
       Number.isSafeInteger(value.createdAt) &&
-      value.createdAt > 0 &&
-      value.createdAt <= Date.now()
+      value.createdAt > 0
       ? { id: value.id, createdAt: value.createdAt }
       : null
   } catch {
@@ -106,7 +105,17 @@ export function checkoutMarker(uid: string, next?: string | null, expected?: str
       const target = storage()
       const current = readMarker(target, key)
       if (next === undefined) {
-        if (current) return current.id
+        if (current) {
+          // The legacy tab marker has no timestamp. Give it a durable age on first import.
+          if (requestId(target.getItem(key))) {
+            try {
+              localStorage.setItem(key, JSON.stringify(current))
+            } catch {
+              // Retain the original tab marker if the browser blocks durable storage.
+            }
+          }
+          return current.id
+        }
       } else if (next === null) {
         if (!expected || current?.id === expected) target.removeItem(key)
       } else {

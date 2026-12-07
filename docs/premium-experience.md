@@ -15,6 +15,8 @@ La vista rápida se carga al abrirla. Reconsulta disponibilidad, muestra ficha b
 
 ## Límite del release
 
+La revisión de v0.7.0 mantuvo el aislamiento por UID y el scope de las respuestas asíncronas. La lista autenticada usa la suscripción confirmada del servidor como fuente de estado. Un acuse tardío de escritura, un snapshot de caché o cambios locales todavía pendientes no reemplazan un estado confirmado más reciente. El [procedimiento de publicación](release-v0.7.0.md) reúne las verificaciones y el rollback.
+
 Para activar la persistencia de cuenta, revisar, aprobar y desplegar el diff local de `firestore.rules` antes del frontend. No requiere índices adicionales, variables nuevas ni migración. La subcolección se crea por uso. El invitado guarda sus favoritos localmente. Si las reglas actuales rechazan el acceso de la cuenta, se conserva el borrador y la página ofrece reintento. La versión de producción y su rollback R2 permanecen vigentes.
 
 No se cambió el máximo de cuatro productos distintos del carrito. El cliente, las reglas, el checkout y la transacción comparten ese contrato. Aumentarlo requiere acordar un límite y migrar en conjunto validadores, reglas, checkout y pruebas de concurrencia. El checkout conserva su `checkoutId` por UID en `sessionStorage` y usa un ID de orden determinista para recuperar una respuesta perdida. Un cierre de pestaña o una lectura no verificable sigue requiriendo revisar Mis pedidos. Un siguiente cambio puede ofrecer una consulta autenticada de intención y órdenes en trámite. Evitar almacenar envío o pago en el navegador para habilitar esa recuperación.

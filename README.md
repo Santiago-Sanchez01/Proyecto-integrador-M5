@@ -10,7 +10,7 @@ La [versión 0.6.0](docs/release-v0.6.0.md) integra la gestión de imágenes del
 
 ## Desarrollo local
 
-El [candidato Premium Experience](docs/premium-experience.md) incorpora Mi Bóveda y vista rápida. La integración autenticada requiere aprobar las reglas de Firestore del candidato antes de desplegarlo.
+[Premium Experience](docs/premium-experience.md) incorpora Mi Bóveda y vista rápida. El [procedimiento de publicación v0.7.0](docs/release-v0.7.0.md) documenta las reglas requeridas y los destinos de recuperación.
 
 Usá Node.js 24 y npm 11. Instalá con `npm ci`. Copiá `.env.example` a `.env.local` y completá los valores públicos de la app web de Firebase. Ejecutá `npm run dev` para abrir Vite.
 

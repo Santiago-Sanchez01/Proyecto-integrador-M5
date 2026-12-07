@@ -609,3 +609,12 @@ Vercel confirmó el despliegue activo de v0.6.0. Sus logs identificaron Node 24.
 Se aprobaron 494 pruebas unitarias en 45 archivos y 19 casos del emulador en cuatro archivos. En Chrome conectado al emulador se verificaron invitado, cliente y administrador a 393, 768 y 1440 px. La cuenta de administrador autorizada en producción permitió probar la versión activa, incluyendo filtros, editor, checkout e historial. Las sondas de subida enviaron un cuerpo nulo y no generaron intenciones. No se ejecutó una compra.
 
 La cobertura global de la revisión fue 70,60 % de líneas y 63,27 % de ramas. La cobertura de líneas del proveedor de Mi Bóveda se ubicó en 87,35 %. La auditoría de dependencias informó cero vulnerabilidades y la inspección de scripts cero pendientes.
+
+## Milestone 10 — Endurecimiento del candidato
+
+El pedido «COMIC VAULT — Milestone 10: Release Candidate Hardening» solicitó ampliar el carrito, recuperar compras tras interrupciones, aumentar la cobertura de fallos y auditar accesibilidad, rendimiento, seguridad y requisitos académicos. Se autorizó trabajar y hacer commits locales, preservando v0.7.0 en producción.
+
+- Se eligió el mismo documento de carrito, versionado y con escrituras privilegiadas que comparan revisión. La alternativa de ampliar la lista en las reglas habría multiplicado las expresiones. Se preparó una clave de invitado independiente y un procedimiento de reversión que conserva datos.
+- Se probó la compra perdida con una consulta autenticada antes de reintentar. Se guardan únicamente identificador y fecha del intento. El precio, el stock y el consumo de la revisión vigente se deciden en la transacción.
+- La primera corrida de emulador detectó dos fallos al adaptar pruebas heredadas. El lector web aceptaba solamente el tipo Timestamp del SDK cliente y el test Node intentaba resolver una URL relativa sin servidor. Se compartió la validación de campos con comprobaciones de Timestamp en cada runtime y el emulador pasó a ejercitar el handler real con la solicitud autenticada.
+- La primera medición de catálogo y detalle mostró desplazamiento del footer al resolver el contenido. Se reservó un área mínima y se limitaron las lecturas de Home a las entradas renderizadas. Se verificaron roles y tamaños con Chrome y datos del emulador. Los resultados, límites y procedimientos están en el [documento del candidato](release-candidate.md).

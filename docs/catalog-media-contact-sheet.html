@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="es-AR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>COMIC VAULT · Revisión del piloto de imágenes</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: system-ui, sans-serif;
+        background: #101010;
+        color: #f5f5f5;
+      }
+
+      body {
+        margin: 0;
+      }
+
+      main {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: clamp(16px, 4vw, 48px);
+      }
+
+      h1,
+      h2 {
+        margin: 0;
+      }
+
+      header p,
+      article p,
+      footer {
+        color: #b8b8c0;
+      }
+
+      a {
+        color: #e5c76b;
+        text-underline-offset: 3px;
+      }
+
+      a:focus-visible {
+        outline: 2px solid #e5c76b;
+        outline-offset: 3px;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+        gap: 20px;
+      }
+
+      article {
+        min-width: 0;
+        padding: 16px;
+        border: 1px solid #333;
+        border-radius: 10px;
+        background: #1c1c1c;
+      }
+
+      .frame {
+        display: grid;
+        align-content: center;
+        justify-items: center;
+        aspect-ratio: 3 / 4;
+        margin: 0 0 16px;
+        padding: 12px;
+        text-align: center;
+        box-sizing: border-box;
+        background: #262626;
+        border-radius: 6px;
+      }
+
+      .frame img {
+        display: block;
+        width: 100%;
+        height: auto;
+        object-fit: contain;
+        margin-bottom: 12px;
+      }
+
+      code {
+        display: block;
+        color: #e5c76b;
+        overflow-wrap: anywhere;
+      }
+
+      article h2 {
+        font-size: 1.25rem;
+        margin-bottom: 8px;
+      }
+
+      footer {
+        margin-top: 24px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>COMIC VAULT · Piloto de imágenes</h1>
+        <p>
+          Seis SKU en revisión. Las fotos de referencia se consultan en la página de origen. 0 de 6
+          autorizadas para publicar.
+        </p>
+      </header>
+      <section class="grid" aria-label="Productos del piloto">
+        <article>
+          <figure class="frame">
+            <img
+              src="https://proyecto-integrador-m5.vercel.app/api/catalog-media/cb412dd4-bc14-49cf-8e9b-051263e47195-dcf3963f604391a05e0641f8f2c807f8d3e11a63bd21dad45838932bd1d4b089.webp"
+              alt="Wolverine de perfil sobre un fondo amarillo"
+              width="1308"
+              height="736"
+            />
+            <figcaption>
+              Imagen manual vigente. Corresponde a Wolverine. Se conserva en la tienda.
+            </figcaption>
+          </figure>
+          <h2>Batman: Año Uno</h2>
+          <code>seed-comic-batman-year-one</code>
+          <p>
+            Bloqueado. Confirmar ISBN de la edición de OVNI Press y permiso de uso de su cubierta.
+          </p>
+          <a href="https://www.ovnipress.net/productos/batman-ano-uno-3ra-edicion-240qo/"
+            >Ver portada de la 3.ª edición en OVNI Press</a
+          >
+        </article>
+        <article>
+          <figure class="frame">
+            <a href="https://www.ivrea.com.ar/titulo/dragon-ball/"
+              >Comparar portadas en Editorial Ivrea</a
+            >
+          </figure>
+          <h2>Dragon Ball, tomo 1</h2>
+          <code>seed-comic-dragon-ball-one</code>
+          <p>
+            Bloqueado. Editorial y tomo coinciden. Falta distinguir la edición por ISBN y verificar
+            el permiso de su portada.
+          </p>
+        </article>
+        <article>
+          <figure class="frame">
+            <a href="https://mcfarlane.com/toys/batman-batman-arkham-asylum/"
+              >Ver una variante de 7 pulgadas en McFarlane Toys</a
+            >
+          </figure>
+          <h2>Figura articulada Batman</h2>
+          <code>seed-collectible-batman-figure</code>
+          <p>
+            Bloqueado. Se documentan fabricante y 18 cm. Falta código del modelo y permiso de su
+            foto.
+          </p>
+        </article>
+        <article>
+          <figure class="frame">
+            <a href="https://ironstudios.com/collections/superman"
+              >Comparar estatuas en Iron Studios</a
+            >
+          </figure>
+          <h2>Estatua Superman</h2>
+          <code>seed-collectible-superman-statue</code>
+          <p>
+            Bloqueado. Se documentan fabricante y 22 cm. Falta el número de pieza y el permiso de la
+            foto.
+          </p>
+        </article>
+        <article>
+          <figure class="frame">
+            <figcaption>Falta una foto identificable del proveedor.</figcaption>
+          </figure>
+          <h2>Remera Batman</h2>
+          <code>seed-merchandise-batman-shirt</code>
+          <p>
+            Bloqueado. Vault Basics, algodón. Pedir etiqueta, referencia, foto y permiso sobre el
+            estampado visible.
+          </p>
+          <a href="https://proyecto-integrador-m5.vercel.app/products/seed-merchandise-batman-shirt"
+            >Ver ficha de COMIC VAULT</a
+          >
+        </article>
+        <article>
+          <figure class="frame">
+            <figcaption>Falta una foto identificable del proveedor.</figcaption>
+          </figure>
+          <h2>Gorra Dragon Ball</h2>
+          <code>seed-merchandise-dragon-ball-cap</code>
+          <p>
+            Bloqueado. Vault Basics, gabardina. Pedir etiqueta, código de artículo, foto y permiso
+            sobre el diseño.
+          </p>
+          <a href="https://www.toei-animation-usa.com/"
+            >Consultar la referencia de licencias de Toei</a
+          >
+        </article>
+      </section>
+      <footer>
+        COMIC VAULT es un proyecto educativo independiente. Las compras son simuladas y no generan
+        cobros ni envíos reales. Las marcas y obras pertenecen a sus respectivos titulares.
+      </footer>
+    </main>
+  </body>
+</html>

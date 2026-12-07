@@ -1,0 +1,34 @@
+# Milestone 09B · Premium Experience
+
+## Candidato v0.7.0-rc.1
+
+Mi Bóveda (`/wishlist`) está disponible desde el encabezado, las tarjetas, la ficha y la vista rápida. El corazón mantiene el estado accesible con `aria-pressed` y conserva un área táctil de 44 px. La página consulta el catálogo por los ID guardados, muestra los agotados sin habilitar compra y permite quitar referencias a productos inactivos o inexistentes. Los estados de carga, error con reintento y colección vacía usan el Design System existente.
+
+La vista rápida se carga al abrirla. Reconsulta disponibilidad, muestra ficha breve y usa `useProductQuantity` y la misma operación de carrito que el detalle. El diálogo modal nativo contiene el foco, abre con foco en cerrar, admite Escape, bloquea el scroll de fondo y devuelve el foco al botón que lo abrió. El enlace a la ficha también cierra el diálogo. Las tarjetas, la galería principal y la vista rápida usan un marco carbón 3:4 y `contain`. Las tarjetas usan carga diferida y las imágenes decodificación asíncrona. El pie incluye el aviso académico aprobado.
+
+## Persistencia y autorización
+
+- El invitado guarda ID normalizados y sin duplicados en `comic-vault:wishlist:v1`. Se sincronizan cambios de almacenamiento entre pestañas. Un almacenamiento bloqueado permite seguir viendo el resultado de la acción en memoria con un error visible en Mi Bóveda.
+- La cuenta usa `users/{uid}/wishlist/{productId}`. Cada documento guarda solo su propio ID. Las reglas conceden lectura, alta y borrado únicamente al titular, limitan la consulta a 60 resultados y validan forma e identidad de documento. Los documentos son inmutables y el administrador tampoco tiene acceso a favoritos de otra cuenta. El límite de 60 elementos lo aplica la UI. La regla limita cada consulta y no cuenta el total de documentos de una cuenta.
+- La unión al ingresar es ordenada por ID, sin duplicados. Una marca local vincula el conjunto de invitado al UID que intenta sincronizarlo; otra cuenta no recibe automáticamente ese mismo borrador si el primer intento falla. Se borra de almacenamiento únicamente el conjunto confirmado por Firestore y se conservan elementos de invitado posteriores. Si la unión supera 60, se conservan ambas listas y se solicita liberar espacio y reintentar.
+- Las altas y bajas por ID son idempotentes y transaccionales. La suscripción entrega los cambios de la cuenta y se interrumpe al cerrar o cambiar sesión. Las operaciones o notificaciones tardías no se muestran en el ámbito nuevo. Firestore decide el acceso según la sesión del servidor. Las referencias no guardan precio ni stock. El catálogo y el carrito validan los datos cuando el usuario intenta usarlos. [Reglas para consultas Firestore](https://firebase.google.com/docs/firestore/security/rules-query) · [Transacciones Firebase](https://firebase.google.com/docs/firestore/manage-data/transactions)
+
+## Límite del release
+
+Para activar la persistencia de cuenta, revisar, aprobar y desplegar el diff local de `firestore.rules` antes del frontend. No requiere índices adicionales, variables nuevas ni migración. La subcolección se crea por uso. El invitado guarda sus favoritos localmente. Si las reglas actuales rechazan el acceso de la cuenta, se conserva el borrador y la página ofrece reintento. La versión de producción y su rollback R2 permanecen vigentes.
+
+No se cambió el máximo de cuatro productos distintos del carrito. El cliente, las reglas, el checkout y la transacción comparten ese contrato. Aumentarlo requiere acordar un límite y migrar en conjunto validadores, reglas, checkout y pruebas de concurrencia. El checkout conserva su `checkoutId` por UID en `sessionStorage` y usa un ID de orden determinista para recuperar una respuesta perdida. Un cierre de pestaña o una lectura no verificable sigue requiriendo revisar Mis pedidos. Un siguiente cambio puede ofrecer una consulta autenticada de intención y órdenes en trámite. Evitar almacenar envío o pago en el navegador para habilitar esa recuperación.
+
+El proyecto local declara Node 24 y Vercel informó Node 26.x en metadata de proyecto. Verificar el runtime efectivo de las funciones de un candidato antes de publicar y alinear la configuración si difiere. Persisten el aviso de Firebase Web y las ramas de autoría que requieren emulación para comprobar aislamiento. [Versiones de Node en Vercel](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions)
+
+## Validación real
+
+- Aprobaron formato, TypeScript, ESLint, build, 493 pruebas unitarias en 45 archivos y 19 pruebas de emulador en cuatro archivos. La cobertura global fue 70,18 % de líneas y 63,25 % de ramas. Vista rápida alcanzó 100 % de líneas y 69,23 % de ramas. El proveedor de Mi Bóveda alcanzó 75 % de líneas y 64,70 % de ramas. El adaptador de Firestore tiene 23,07 % de líneas en la corrida unitaria y se ejercitó además desde Chrome con los emuladores. La auditoría de dependencias informó cero vulnerabilidades y la revisión de instalación no encontró pendientes.
+- Chrome con los emuladores aprobó a 393, 768 y 1440 px. Invitado guardó un favorito, lo recuperó tras recargar, usó vista rápida, agregó al carrito, cerró con Escape y recuperó el foco. Cliente incorporó el borrador y abrió checkout e historial, y el panel rechazó su acceso. Administrador vio su lista independiente, aplicó filtros y abrió el editor. Las pruebas del flujo no crearon órdenes de producción.
+- En producción v0.6.0 se verificaron con sesión administrativa el panel, los filtros, el editor, checkout e historial. El WebP manual devolvió HTTP 200 con SHA-256 coincidente una vez restaurado el placeholder. El ruleset `8010a6aa-fa01-4b8f-864c-5758f8a6f640` y los ocho índices `READY` permanecieron iguales. La publicación y el rollback R2 original no cambiaron.
+
+## Rendimiento y publicación
+
+El HTML precarga el bloque Firebase Web junto con el bloque de entrada. La suma inicial minificada pasó de 986,65 kB a 994,26 kB y de 267,98 a 270,30 kB gzip. Firebase Web pasó de 739,14 a 740,82 kB minificados, por lo que queda la advertencia del build. Mi Bóveda, Quick View y el servicio de favoritos permanecen diferidos, con 1,80, 3,34 y 0,71 kB minificados respectivamente. Las proporciones fijas reservan espacio para las imágenes. Estas cifras miden archivos del build y verificaciones de ancho. No se registraron métricas Lighthouse ni valores de campo de CLS o LCP.
+
+Para publicar, aprobar primero el diff de reglas de la subcolección de favoritos y guardar el ruleset activo. No se requieren índices ni variables nuevos. Después preparar el frontend en un deployment de prueba, validar cliente e invitado y confirmar el runtime efectivo antes de promover. El rollback con entrega R2 y subidas deshabilitadas sigue siendo `dpl_2oGScjKXPiDRxCCMA3nuH1ByhB21`. La versión actualmente activa es `dpl_9yAuSLHnJ4x94BmtNZRTVFzDBkPT`. El tag `v0.6.0` se conserva. El candidato no está publicado.

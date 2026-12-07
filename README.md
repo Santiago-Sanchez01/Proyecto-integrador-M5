@@ -10,6 +10,8 @@ La [versión 0.6.0](docs/release-v0.6.0.md) integra la gestión de imágenes del
 
 ## Desarrollo local
 
+El [candidato Premium Experience](docs/premium-experience.md) incorpora Mi Bóveda y vista rápida. La integración autenticada requiere aprobar las reglas de Firestore del candidato antes de desplegarlo.
+
 Usá Node.js 24 y npm 11. Instalá con `npm ci`. Copiá `.env.example` a `.env.local` y completá los valores públicos de la app web de Firebase. Ejecutá `npm run dev` para abrir Vite.
 
 La tienda incluye Home, catálogo con paginación Firestore, ficha de producto, carrito persistente y flujos de autenticación y perfil. Para probar estos recorridos con el catálogo local y sin credenciales de producción, seguí la [guía de storefront y emuladores](docs/storefront-auth.md).

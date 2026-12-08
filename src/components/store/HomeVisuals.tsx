@@ -2,10 +2,11 @@ import { useEffect, useId, useState } from 'react'
 import { BookOpen, Box, ChevronLeft, ChevronRight, Pause, Play, Shirt } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import vaultLogo from '../../assets/vault-logo.svg'
-import { useLocalHomeMedia } from '../../hooks/useLocalHomeMedia'
+import { useHomeMedia } from '../../hooks/useHomeMedia'
 import { catalogUrl } from '../../utils/catalog-query'
 import { ButtonLink } from '../ui/Controls'
 import { Container, SectionHeading } from '../ui/Layout'
+import { HomeMedia } from './HomeMedia'
 import './HomeVisuals.css'
 
 const slides = [
@@ -37,7 +38,7 @@ const slides = [
     action: 'Explorar manga',
     to: catalogUrl({ category: 'comics', subcategory: 'manga' }),
   },
-]
+] as const
 
 const categories = [
   { id: 'comics', label: 'Cómics', description: 'Historias que dejan huella.', icon: BookOpen },
@@ -53,43 +54,15 @@ const categories = [
     description: 'Llevá tu universo con vos.',
     icon: Shirt,
   },
-]
+] as const
 
 const motionPreference = '(prefers-reduced-motion: reduce)'
 const control =
   'grid size-11 shrink-0 place-items-center rounded-full border border-white/20 bg-vault-background/80 text-vault-text hover:border-vault-gold hover:text-vault-gold'
 
-export function LocalMedia({
-  name,
-  priority = false,
-  lazy = false,
-}: {
-  name: string
-  priority?: boolean
-  lazy?: boolean
-}) {
-  const [failed, setFailed] = useState(false)
-  const [loaded, setLoaded] = useState(false)
-  if (!import.meta.env.DEV || failed) return null
-  const base = '/homepage-media.local/' + name
-  return (
-    <picture className={'home-media home-media--' + name} data-loaded={loaded || undefined}>
-      <source media="(max-width: 767px)" srcSet={base + '-mobile.webp'} />
-      <img
-        src={base + '.webp'}
-        alt=""
-        loading={lazy ? 'lazy' : 'eager'}
-        fetchPriority={priority ? 'high' : 'auto'}
-        onLoad={() => setLoaded(true)}
-        onError={() => setFailed(true)}
-      />
-    </picture>
-  )
-}
-
 export function HomeHero() {
   const slideId = useId()
-  const preview = useLocalHomeMedia()
+  const media = useHomeMedia()
   const [index, setIndex] = useState(0)
   const [reduced, setReduced] = useState(
     () => window.matchMedia?.(motionPreference)?.matches ?? false,
@@ -150,9 +123,7 @@ export function HomeHero() {
           >
             <div className="home-hero-art" aria-hidden="true">
               <img src={vaultLogo} alt="" className="home-hero-emblem" />
-              {preview && (
-                <LocalMedia key={slide.image} name={slide.image} priority={index === 0} />
-              )}
+              <HomeMedia name={slide.image} sources={media(slide.image)} priority={index === 0} />
             </div>
             <div className="home-hero-copy">
               <img src={vaultLogo} alt="" width="44" height="44" className="mb-4 hidden md:block" />
@@ -219,7 +190,7 @@ export function HomeHero() {
 }
 
 export function HomeCategories() {
-  const preview = useLocalHomeMedia()
+  const media = useHomeMedia()
   const descriptionPrefix = useId()
   return (
     <section className="py-12 sm:py-16">
@@ -238,7 +209,7 @@ export function HomeCategories() {
                 className="home-category-emblem absolute right-7 top-7 size-20 text-vault-gold/45"
                 aria-hidden
               />
-              {preview && <LocalMedia name={`category-${id}`} lazy />}
+              <HomeMedia name={`category-${id}`} sources={media(`category-${id}`)} lazy />
               <div className="relative">
                 <h3 className="text-[clamp(2rem,4.35vw,3.5rem)] leading-none tracking-wide">
                   {label}

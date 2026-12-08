@@ -2,34 +2,26 @@ import { useId } from 'react'
 import { ArrowRight, Layers } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { DEMON_SLAYER_COLLECTION } from '../../constants/collections'
-import { useLocalHomeMedia } from '../../hooks/useLocalHomeMedia'
+import { useHomeMedia } from '../../hooks/useHomeMedia'
 import { catalogUrl } from '../../utils/catalog-query'
 import { ButtonLink } from '../ui/Controls'
 import { Container, SectionHeading } from '../ui/Layout'
-import { LocalMedia } from './HomeVisuals'
+import { HomeMedia } from './HomeMedia'
 import './HomeEditorial.css'
 
 const universes = [
   { id: 'dc', label: 'DC' },
   { id: 'marvel', label: 'Marvel' },
   { id: DEMON_SLAYER_COLLECTION, label: 'Demon Slayer' },
-]
+] as const
 
 const spotlights = [
   { id: 'transformers', label: 'Transformers', name: 'Optimus Prime', image: 'optimus-prime' },
   { id: 'star-wars', label: 'Star Wars', name: 'Darth Vader', image: 'star-wars' },
-]
-
-const previewManifest = import.meta.env.DEV
-  ? import.meta.glob<string[]>('/homepage-media.local/editorial-ready.json', {
-      eager: true,
-      import: 'default',
-    })
-  : {}
-const previewImages = Object.values(previewManifest).flat()
+] as const
 
 export function HomeUniverses() {
-  const preview = useLocalHomeMedia()
+  const media = useHomeMedia()
   return (
     <section
       aria-label="Explorá por universos"
@@ -39,7 +31,7 @@ export function HomeUniverses() {
         <SectionHeading title="Explorá por universos" />
         <div className="grid gap-4 sm:grid-cols-3 lg:gap-6">
           {universes.map(({ id, label }) => {
-            const image = 'universe-' + id
+            const image = `universe-${id}` as const
             return (
               <Link
                 key={id}
@@ -50,7 +42,7 @@ export function HomeUniverses() {
                 <span className="home-universe-title font-display text-4xl tracking-wide">
                   {label}
                 </span>
-                {preview && previewImages.includes(image) && <LocalMedia name={image} lazy />}
+                <HomeMedia name={image} sources={media(image)} lazy />
                 <ArrowRight
                   className="absolute bottom-3 right-3 size-5 text-vault-gold"
                   aria-hidden="true"
@@ -85,10 +77,13 @@ export function HomeUniverses() {
 }
 
 export function HomeSpotlight() {
-  const preview = useLocalHomeMedia()
+  const media = useHomeMedia()
   const note = useId()
-  const imagesVisible =
-    preview && spotlights.some(({ image }) => previewImages.includes('collection-' + image))
+  const cards = spotlights.map((card) => ({
+    ...card,
+    sources: media(`collection-${card.image}`),
+  }))
+  const imagesVisible = cards.some(({ sources }) => sources)
   return (
     <section
       aria-label="Piezas de colección"
@@ -101,16 +96,14 @@ export function HomeSpotlight() {
             Más que personajes. Piezas que cuentan historias.
           </p>
           <div className="grid gap-4 md:grid-cols-2 lg:gap-6">
-            {spotlights.map(({ id, label, name, image }) => (
+            {cards.map(({ id, label, name, image, sources }) => (
               <article
                 key={id}
                 className="home-spotlight overflow-hidden rounded-lg border border-vault-border"
               >
                 <div className="home-spotlight-art relative">
                   <Layers className="home-spotlight-emblem" strokeWidth={0.65} aria-hidden="true" />
-                  {preview && previewImages.includes('collection-' + image) && (
-                    <LocalMedia name={'collection-' + image} lazy />
-                  )}
+                  <HomeMedia name={`collection-${image}`} sources={sources} lazy />
                 </div>
                 <div className="border-t border-vault-border bg-vault-surface p-5 sm:p-7">
                   <p className="text-xs font-bold uppercase tracking-widest text-vault-gold">

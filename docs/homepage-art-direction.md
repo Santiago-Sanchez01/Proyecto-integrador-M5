@@ -125,3 +125,30 @@ El parámetro `?preview-home-media` activa los derivados privados mediante un ma
 La vista se abrió en `http://127.0.0.1:5174/?preview-home-media`. Chrome verificó el diseño a 393, 768 y 1440 px con lectura del catálogo público. DC y Marvel devolvieron ocho productos cada uno. Transformers y Star Wars devolvieron uno cada uno. Demon Slayer devolvió cero y el estado vacío ofreció volver a `/shop`. Se verificaron los flujos locales de invitado para Mi Bóveda, apertura y cierre de Quick View y persistencia de carrito. Se conservaron las dos consultas existentes de Home. La revisión visual comprobó los tres logos completos, los créditos visibles de las piezas y el ajuste manual de Manga.
 
 El [índice de capturas](../homepage-media.local/editorial-screenshots/index.html) incluye Home completa y cada sección en los tres tamaños, además de Manga y el estado vacío. Los derivados editoriales tienen un total de 513 248 B en escritorio y 276 646 B en móvil, con carga diferida. El build verificó la exclusión de los WebP y el manifiesto privado. TypeScript, ESLint, Vitest (517 casos en 48 suites), el build y `git diff --check` aprobaron. Prettier aprobó los archivos trabajados en esta etapa y la comprobación global señaló el formato previo de `HomeVisuals.css`, preservado byte a byte a pedido del estudiante.
+
+## Diagnóstico previo a v0.9.0
+
+La implementación enviada en `f82156e` habilitaba las imágenes solo con `import.meta.env.DEV` y `?preview-home-media`. Además, Universos y Piezas de colección dependían de `homepage-media.local/editorial-ready.json`. Ese manifiesto describía archivos de revisión y no autorizaba su publicación. En un build de producción, Vite desactivaba esas ramas, el directorio ignorado quedaba fuera del despliegue y la Home mostraba los respaldos existentes.
+
+| Grupo       | Recursos elegidos                     | Reutilización pública |
+| ----------- | ------------------------------------- | --------------------- |
+| Hero        | Multiverse, DC, Marvel, Manga & Anime | 4 pendientes          |
+| Categorías  | Cómics, Coleccionables, Merchandising | 3 pendientes          |
+| Universos   | DC, Marvel, Demon Slayer              | 3 pendientes          |
+| Colecciones | Optimus Prime, Darth Vader            | 2 pendientes          |
+
+Al revisar los 12 recursos se encontró evidencia de selección visual, integridad y origen local. Sigue pendiente acreditar el permiso de reutilización pública por archivo. Los 24 WebP pesan 3 033 746 B en total. La versión de escritorio suma 2 033 860 B y la móvil 999 886 B. **Recursos seleccionados incorporados al build: 0, con 0 B adicionales de imágenes.** La Home pública usa los respaldos existentes de marca, tipografía e iconos.
+
+`useHomeMedia` resuelve las imágenes autorizadas sin parámetros ni dependencias de archivos locales. La vista de desarrollo conserva la selección aprobada en `?preview-home-media`. La estructura pública se prepara en `public/images/home/heroes/`, `categories/`, `universes/` y `collections/`. El build exige que cada entrada de `approvedHomeMedia` tenga las dos variantes y rechaza archivos públicos no registrados en esa estructura.
+
+Para habilitar una imagen, registrar primero la fuente, el titular, el permiso de exhibición pública y conversión a WebP y el crédito exigido. Copiar únicamente los WebP de escritorio y móvil con los nombres previstos, agregar el ID a `src/constants/home-media.ts` y verificar ambas variantes desde `npm run preview` en una URL sin parámetros. Mantener originales, manifiestos privados y capturas fuera de `public/` y Git. La aprobación visual conserva encuadres y composición. La paridad fotográfica requiere los permisos pendientes.
+
+El candidato se sirvió con `npm run preview` en `http://127.0.0.1:4173/`. Chrome verificó 393, 768 y 1440 px sin 404 de recursos del sitio, solicitudes a la carpeta privada ni desplazamiento horizontal. El hero conservó la altura entre los cuatro slides en cada tamaño. Las tarjetas de colección midieron 900 px de ancho conjunto y sus imágenes reservaron 400 px de alto a 1440 px. En desarrollo se verificaron las 12 imágenes y sus variantes responsive, incluido el encuadre manual de Manga. Las capturas del build quedaron en `homepage-media.local/production-build-review/`.
+
+## Integración v0.9.0
+
+El 8 de diciembre de 2026 el estudiante aprobó expresamente la publicación de las doce imágenes seleccionadas y el diseño de la Home. COMIC VAULT es un proyecto educativo independiente, sin actividad comercial real, con compras simuladas. La aprobación consta en `homeMediaRelease.studentPublicationApproval`. El campo `thirdPartyRights` registra por separado que los permisos de los titulares **siguen sin verificar**. El contexto educativo y la aprobación del estudiante no acreditan una licencia de terceros.
+
+Los cuatro heroes y las tres categorías provienen de los JPEG seleccionados en `01-HERO` y `02-CATEGORIAS`. Las tres imágenes de universos y las dos de colección provienen de la selección local en `03-Universe` y `04-colecciones`. La atribución disponible identifica Prime 1 Studio para la referencia editorial de Optimus Prime y Sideshow para la de Darth Vader. Se conservan las marcas y los créditos visibles en los archivos. Las imágenes se presentan como referencias temáticas y los botones llevan a sus colecciones.
+
+La lista `homeMediaRelease.assets` registra las doce piezas y resuelve ambas variantes desde `public/images/home/` sin parámetros especiales en el navegador. Se copiaron los 24 WebP ya optimizados byte a byte. Peso de escritorio: 2 033 860 B. Peso móvil: 999 886 B. Peso total: **3 033 746 B**. El build verifica que las dos variantes de cada entrada estén presentes. Los JPEG y PNG originales, el manifiesto de desarrollo y las capturas quedan fuera de Git y de la publicación.

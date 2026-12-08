@@ -641,3 +641,15 @@ El estudiante pidió integrar las cinco imágenes de su selección, preservar el
 Se reutilizaron el render de medios local y el filtro de colecciones existente. Demon Slayer tiene una salida para el resultado vacío sin incorporar entradas al catálogo. Para las dos piezas se colocó el texto debajo de la fotografía porque la inspección visual mostró marcas y créditos en sus bordes. Las fotografías de Prime 1 Studio y Sideshow quedaron como referencias editoriales locales, con CTA a colecciones y permiso de publicación pendiente. La [dirección artística](homepage-art-direction.md) documenta pesos, encuadres y rutas.
 
 La primera corrida de Vitest mostró timeouts al ejecutarse junto con otros controles. La repetición con dos workers aprobó los 517 casos en 48 suites. Chrome verificó la Home a 393, 768 y 1440 px, la navegación por teclado, los cinco destinos de colección y Mi Bóveda, Quick View y carrito como invitado. Las rutas se verificaron con lecturas del catálogo público. El build excluyó los recursos privados. Prettier señaló el formato preexistente de `HomeVisuals.css` en la comprobación global. El CSS manual se preservó byte a byte.
+
+## Home · Resolución de imágenes para producción
+
+El estudiante informó que las imágenes aprobadas visualmente aparecían en desarrollo y faltaban tras publicar la Home. Se verificó que el código del commit `f82156e` exigía el modo desarrollo y el parámetro privado. La manifestación de disponibilidad editorial solo existía en la carpeta local. Se separó la resolución pública de la vista privada, se prepararon las cuatro carpetas estáticas y se agregó una verificación de build para mantener sincronizados los WebP públicos y el registro de permisos. Como la documentación no acreditaba reutilización de ninguno de los 12 recursos, se mantuvieron sus 24 derivados fuera del build. Las rutas, los estilos y los encuadres aprobados se reutilizaron.
+
+Chrome verificó los respaldos en el build de producción y las doce imágenes en desarrollo a 393, 768 y 1440 px. El preview público local se abrió sin parámetros y no registró 404 de recursos propios. Se comprobó que el build excluyera los archivos y las rutas privadas.
+
+## v0.9.0 — Publicación de medios de Home
+
+El estudiante aprobó expresamente la publicación de las doce imágenes de su selección. El pedido distinguió esa decisión de los permisos de terceros, que siguen sin comprobarse, y exigió conservar el diseño y la configuración de Firebase, R2 y Vercel. Se copiaron los 24 WebP existentes comparando sus bytes, se registró la aprobación en el código y se preparó la versión 0.9.0. La [dirección artística](homepage-art-direction.md) documenta el origen local, las atribuciones disponibles y el peso de las variantes.
+
+La validación previa al push aprobó 520 pruebas, auditó cero vulnerabilidades y verificó las 24 respuestas WebP y sus hashes. Chrome revisó la versión candidata a 393, 768 y 1440 px. Se verificó por lectura que el deployment anterior y la recuperación compatible con v2 estaban en estado READY.

@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { CATEGORY_LABELS, SUBCATEGORIES_BY_CATEGORY } from '../../constants/categories'
+import { DEMON_SLAYER_COLLECTION } from '../../constants/collections'
 import { subcategoryLabels } from '../../constants/catalog-labels'
 import { useProducts } from '../../contexts/products-context'
-import { Button, Input, Select } from '../../components/ui/Controls'
+import { Button, ButtonLink, Input, Select } from '../../components/ui/Controls'
 import { Breadcrumbs, Container, Feedback, SkeletonGrid } from '../../components/ui/Layout'
 import ProductGrid from '../../components/store/ProductGrid'
 
@@ -58,6 +59,7 @@ export default function ShopPage() {
   const category = filter?.by === 'category' ? filter.category : ''
   const subcategory = filter?.by === 'category' ? (filter.subcategory ?? '') : ''
   const facet = filter && 'value' in filter && filter.by !== 'prefix' ? filter.value : null
+  const demonSlayer = filter?.by === 'collection' && filter.value === DEMON_SLAYER_COLLECTION
   return (
     <Container className="pb-16 pt-5">
       <Breadcrumbs items={[{ label: 'Catálogo' }]} />
@@ -113,7 +115,7 @@ export default function ShopPage() {
           </Button>
           {facet && (
             <span className="break-all text-sm text-vault-secondary">
-              Filtro activo: {facet.replace(/-/g, ' ')}
+              Filtro activo: {demonSlayer ? 'Demon Slayer' : facet.replace(/-/g, ' ')}
             </span>
           )}
           {params.size > 0 && (
@@ -134,6 +136,12 @@ export default function ShopPage() {
       {status === 'ready' &&
         (products.length ? (
           <ProductGrid products={products} />
+        ) : demonSlayer ? (
+          <Feedback kind="empty" title="Demon Slayer todavía no tiene productos disponibles">
+            <ButtonLink to="/shop" variant="secondary">
+              Explorar catálogo
+            </ButtonLink>
+          </Feedback>
         ) : (
           <Feedback kind="empty" title="No encontramos productos">
             <p>Probá con otro filtro o un prefijo más corto.</p>

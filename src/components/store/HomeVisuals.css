@@ -1,0 +1,211 @@
+.home-hero {
+  background: radial-gradient(ellipse at 75% 35%, #45371855, transparent 68%), #101010;
+}
+
+.home-hero-inner {
+  padding-block: 1.25rem 1.5rem;
+}
+
+.home-hero-art {
+  position: relative;
+  display: grid;
+  height: clamp(15rem, 56vw, 24rem);
+  place-items: center;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  background: radial-gradient(ellipse, #36301d, #131313 72%);
+}
+
+.home-hero-emblem {
+  width: min(36%, 9rem);
+  filter: drop-shadow(0 0 1.5rem #d4af3733);
+}
+
+.home-media {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+.home-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: var(--media-fit, cover);
+  object-position: var(--media-position, center);
+}
+
+.home-hero-art .home-media {
+  background-color: #111;
+}
+
+.home-hero-art::after,
+.home-category::after {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  content: '';
+}
+
+.home-hero-art::after {
+  background: linear-gradient(0deg, #10101050, transparent 32%);
+}
+
+.home-hero-copy {
+  position: relative;
+  min-height: clamp(16.5rem, 45vw, 20rem);
+  padding-block: 1.35rem 0.75rem;
+}
+
+.home-hero-title {
+  max-width: 14ch;
+  margin-bottom: 1rem;
+  font-size: clamp(2.75rem, 8.5vw, 4.25rem);
+  line-height: 0.94;
+}
+
+.home-hero-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.125rem;
+}
+
+.home-media--hero-multiverse {
+  --media-fit: contain;
+  --media-position: 54% 50%;
+}
+
+.home-media--hero-dc {
+  --media-position: 76% 45%;
+}
+
+.home-media--hero-marvel {
+  --media-fit: contain;
+  --media-position: 49% 52%;
+}
+
+.home-media--hero-manga {
+  --media-fit: cover;
+  --media-position: 50% 40%;
+}
+
+.home-category {
+  aspect-ratio: 5 / 4;
+}
+
+.home-category::after {
+  z-index: 0;
+  background: linear-gradient(0deg, #0a0a0afc, #101010aa 23%, transparent 62%);
+}
+
+.home-category > div:last-child {
+  z-index: 1;
+}
+
+.home-category:has(.home-media[data-loaded]) .home-category-emblem {
+  visibility: hidden;
+}
+
+.home-media--category-comics {
+  --media-position: 50% 42%;
+}
+
+.home-media--category-collectibles {
+  --media-fit: contain;
+  --media-position: 55% 33%;
+}
+
+.home-media--category-merchandising {
+  --media-position: 50% 44%;
+}
+
+@media (max-width: 767px) {
+  .home-hero-copy {
+    min-height: 0;
+  }
+
+  .home-hero-title {
+    max-width: none;
+    min-block-size: 2lh;
+    text-wrap: balance;
+  }
+
+  .home-media--category-collectibles[data-loaded] {
+    --media-fit: cover;
+    --media-position: 50% 32%;
+    background-color: #050505;
+  }
+}
+
+@media (max-width: 392px) {
+  .home-hero-title {
+    font-size: clamp(2.25rem, 11.2vw, 2.75rem);
+  }
+}
+
+@media (min-width: 768px) {
+  .home-hero-inner {
+    padding-block: 1.75rem 1.5rem;
+  }
+
+  .home-hero-panel {
+    position: relative;
+    display: grid;
+    min-height: 26.5rem;
+    align-items: center;
+  }
+
+  .home-hero-art {
+    position: absolute;
+    inset: 0 0 0 33%;
+    height: auto;
+  }
+
+  .home-hero-art::after {
+    background: linear-gradient(90deg, #14130fff, #14130f20 32%, transparent 56%);
+  }
+
+  .home-hero-copy {
+    width: min(53%, 34rem);
+    min-height: 0;
+  }
+
+  .home-hero-title {
+    font-size: clamp(3.25rem, 6.4vw, 6.25rem);
+  }
+
+  .home-hero-controls {
+    margin-top: 0.75rem;
+  }
+
+  .home-media--hero-multiverse,
+  .home-media--hero-marvel {
+    --media-fit: cover;
+  }
+
+  .home-media--hero-manga {
+    --media-position: 78% center;
+  }
+
+  .home-category {
+    aspect-ratio: 3 / 4;
+  }
+}
+
+@media (min-width: 1024px) {
+  .home-hero-panel {
+    min-height: 31rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .home-hero-art .home-media {
+    animation: home-image-enter 210ms ease-out;
+  }
+}
+
+@keyframes home-image-enter {
+  from {
+    opacity: 0;
+  }
+}

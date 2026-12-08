@@ -1,0 +1,1802 @@
+<!doctype html>
+<html lang="es-AR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>COMIC VAULT · Lámina de dirección artística</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --gold: #d4af37;
+        --muted: #b3b3ba;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #101010;
+        color: #f5f5f5;
+        font:
+          1rem/1.5 Inter,
+          system-ui,
+          sans-serif;
+      }
+      header,
+      main,
+      footer {
+        max-width: 1440px;
+        margin: auto;
+        padding: clamp(1rem, 4vw, 3rem);
+      }
+      header {
+        padding-bottom: 0;
+      }
+      h1,
+      h2,
+      h3 {
+        line-height: 1.15;
+      }
+      h1 {
+        font-size: clamp(2rem, 6vw, 4.75rem);
+        margin: 0.3em 0;
+      }
+      h2 {
+        font-size: clamp(1.55rem, 4vw, 2.8rem);
+        margin: 0.5em 0;
+      }
+      h3 {
+        margin: 0.55em 0;
+      }
+      p {
+        max-width: 74ch;
+      }
+      section {
+        margin-bottom: 3rem;
+        scroll-margin-top: 1rem;
+      }
+      nav,
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.65rem 1rem;
+      }
+      a {
+        color: #e5c76b;
+        text-underline-offset: 0.2em;
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+      }
+      a:focus-visible,
+      input:focus-visible {
+        outline: 2px solid var(--gold);
+        outline-offset: 4px;
+      }
+      .brand {
+        letter-spacing: 0.2em;
+        color: var(--gold);
+        font-weight: 700;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+        gap: 1rem;
+      }
+      .hero-grid {
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 29rem), 1fr));
+      }
+      .card {
+        background: #1c1c1c;
+        border: 1px solid #3e3e3e;
+        border-radius: 12px;
+        overflow: hidden;
+        min-width: 0;
+      }
+      .body {
+        padding: 1rem;
+      }
+      .card picture,
+      .card img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .card figure {
+        margin: 0;
+        background: #262626;
+        text-align: center;
+        padding: 0.6rem;
+      }
+      .product figure img {
+        width: 100%;
+        aspect-ratio: 3/4;
+        height: auto;
+        max-height: 17rem;
+        object-fit: contain;
+      }
+      .pill {
+        font-size: 0.875rem;
+        background: #2b2b2b;
+        color: #f0d981;
+        border-radius: 6px;
+        padding: 0.2rem 0.55rem;
+      }
+      .dim,
+      figcaption {
+        color: var(--muted);
+        font-size: 0.92rem;
+      }
+      code {
+        overflow-wrap: anywhere;
+        font-size: 0.85rem;
+        color: #dedee0;
+      }
+      .search {
+        display: block;
+        max-width: 26rem;
+        margin: 1rem 0;
+      }
+      .search input {
+        display: block;
+        width: 100%;
+        min-height: 44px;
+        padding: 0.5rem 0.7rem;
+        background: #262626;
+        border: 1px solid #777;
+        border-radius: 6px;
+        color: #fff;
+        font: inherit;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      .flow {
+        display: flex;
+        flex-wrap: wrap;
+        padding: 0;
+        list-style: none;
+        gap: 0.45rem;
+      }
+      .flow li {
+        border: 1px solid #666;
+        border-radius: 6px;
+        padding: 0.45rem 0.65rem;
+      }
+      .layouts .card {
+        padding: 1rem;
+      }
+      @media (max-width: 540px) {
+        .hero-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <span class="brand">COMIC VAULT</span>
+      <h1>Dirección artística v0.9.0</h1>
+      <p>
+        Revisión local del 8 de diciembre de 2026. 30 fichas · 29 activas · 24 candidatas con enlace
+        de imagen · 0 imágenes de catálogo con permiso acreditado.
+      </p>
+      <nav aria-label="Secciones">
+        <a href="#hero">Hero</a><a href="#categories">Categorías</a
+        ><a href="#universes">Universos</a><a href="#layout">Escritorio y móvil</a
+        ><a href="#products">Catálogo</a>
+      </nav>
+    </header>
+    <main>
+      <section id="hero">
+        <h2>Hero rotativo</h2>
+        <p>
+          Bocetos originales. Los títulos y botones se superponen mediante HTML. El destino de cada
+          CTA figura debajo de la vista previa.
+        </p>
+        <div class="grid hero-grid">
+          <article class="card">
+            <picture
+              ><source
+                media="(max-width: 540px)"
+                srcset="../visual-assets.local/hero-multiverse-mobile.webp" />
+              <img
+                src="../visual-assets.local/hero-multiverse.webp"
+                width="821"
+                height="342"
+                loading="lazy"
+                alt="Archivador cinematográfico con bóvedas y luz violeta y dorada."
+            /></picture>
+            <div class="body">
+              <span class="pill">P0 · Concepto original</span>
+              <h3>Multiverse</h3>
+              <p>821 × 342 · 19.294 B · WebP</p>
+              <code>/shop</code>
+            </div>
+          </article>
+          <article class="card">
+            <picture
+              ><source
+                media="(max-width: 540px)"
+                srcset="../visual-assets.local/hero-dc-mobile.webp" />
+              <img
+                src="../visual-assets.local/hero-dc.webp"
+                width="821"
+                height="342"
+                loading="lazy"
+                alt="Ciudad art déco nocturna con lluvia y luz azul."
+            /></picture>
+            <div class="body">
+              <span class="pill">P0 · Concepto original</span>
+              <h3>Universo DC</h3>
+              <p>821 × 342 · 22.072 B · WebP</p>
+              <code>/shop?collection=dc</code>
+            </div>
+          </article>
+          <article class="card">
+            <picture
+              ><source
+                media="(max-width: 540px)"
+                srcset="../visual-assets.local/hero-marvel-mobile.webp" />
+              <img
+                src="../visual-assets.local/hero-marvel.webp"
+                width="821"
+                height="342"
+                loading="lazy"
+                alt="Siluetas urbanas abstractas con trama de cómic en rojo y azul."
+            /></picture>
+            <div class="body">
+              <span class="pill">P0 · Concepto original</span>
+              <h3>Universo Marvel</h3>
+              <p>821 × 342 · 54.576 B · WebP</p>
+              <code>/shop?collection=marvel</code>
+            </div>
+          </article>
+          <article class="card">
+            <picture
+              ><source
+                media="(max-width: 540px)"
+                srcset="../visual-assets.local/hero-manga-mobile.webp" />
+              <img
+                src="../visual-assets.local/hero-manga.webp"
+                width="821"
+                height="342"
+                loading="lazy"
+                alt="Ciudad ilustrada con tinta y luz cálida del horizonte."
+            /></picture>
+            <div class="body">
+              <span class="pill">P0 · Concepto original</span>
+              <h3>Manga &amp; Anime</h3>
+              <p>821 × 342 · 46.402 B · WebP</p>
+              <code>/shop?category=comics&amp;subcategory=manga</code>
+            </div>
+          </article>
+        </div>
+      </section>
+      <section id="categories">
+        <h2>Categorías</h2>
+        <div class="grid">
+          <article class="card">
+            <picture
+              ><source
+                media="(max-width: 540px)"
+                srcset="../visual-assets.local/category-comics-mobile.webp" />
+              <img
+                src="../visual-assets.local/category-comics.webp"
+                width="450"
+                height="300"
+                loading="lazy"
+                alt="Libro abierto con páginas ilustradas abstractas sobre una mesa oscura."
+            /></picture>
+            <div class="body">
+              <span class="pill">P1 · Concepto original</span>
+              <h3>Cómics</h3>
+              <p>450 × 300 · 28.154 B · WebP</p>
+              <code>/shop?category=comics</code>
+            </div>
+          </article>
+          <article class="card">
+            <picture
+              ><source
+                media="(max-width: 540px)"
+                srcset="../visual-assets.local/category-collectibles-mobile.webp" />
+              <img
+                src="../visual-assets.local/category-collectibles.webp"
+                width="450"
+                height="300"
+                loading="lazy"
+                alt="Busto geométrico de exhibición iluminado de costado."
+            /></picture>
+            <div class="body">
+              <span class="pill">P1 · Concepto original</span>
+              <h3>Coleccionables</h3>
+              <p>450 × 300 · 11.296 B · WebP</p>
+              <code>/shop?category=collectibles</code>
+            </div>
+          </article>
+          <article class="card">
+            <picture
+              ><source
+                media="(max-width: 540px)"
+                srcset="../visual-assets.local/category-merchandise-mobile.webp" />
+              <img
+                src="../visual-assets.local/category-merchandise.webp"
+                width="450"
+                height="300"
+                loading="lazy"
+                alt="Remera doblada y llavero sin marca sobre una superficie oscura."
+            /></picture>
+            <div class="body">
+              <span class="pill">P1 · Concepto original</span>
+              <h3>Merchandising</h3>
+              <p>450 × 300 · 27.832 B · WebP</p>
+              <code>/shop?category=merchandising</code>
+            </div>
+          </article>
+        </div>
+      </section>
+      <section id="universes">
+        <h2>Universos y propuestas de colección</h2>
+        <p>
+          DC, Marvel y Manga retoman los bocetos del hero. Para las dos propuestas comerciales, usar
+          el ambiente de El Eternauta o Transformers y enlazar al detalle de su ficha.
+        </p>
+        <div class="grid">
+          <article class="card">
+            <picture
+              ><source
+                media="(max-width: 540px)"
+                srcset="../visual-assets.local/universe-star-wars-mobile.webp" />
+              <img
+                src="../visual-assets.local/universe-star-wars.webp"
+                width="450"
+                height="300"
+                loading="lazy"
+                alt="Eclipse en un espacio estrellado con luz fría."
+            /></picture>
+            <div class="body">
+              <span class="pill">P1 · Concepto original</span>
+              <h3>Star Wars</h3>
+              <p>450 × 300 · 8.776 B · WebP</p>
+              <code>/shop?collection=star-wars</code>
+            </div>
+          </article>
+          <article class="card">
+            <picture
+              ><source
+                media="(max-width: 540px)"
+                srcset="../visual-assets.local/universe-transformers-mobile.webp" />
+              <img
+                src="../visual-assets.local/universe-transformers.webp"
+                width="450"
+                height="300"
+                loading="lazy"
+                alt="Placas metálicas en perspectiva con luces ámbar."
+            /></picture>
+            <div class="body">
+              <span class="pill">P1 · Concepto original</span>
+              <h3>Transformers</h3>
+              <p>450 × 300 · 16.070 B · WebP</p>
+              <code>/shop?collection=transformers</code>
+            </div>
+          </article>
+          <article class="card">
+            <picture
+              ><source
+                media="(max-width: 540px)"
+                srcset="../visual-assets.local/universe-eternauta-mobile.webp" />
+              <img
+                src="../visual-assets.local/universe-eternauta.webp"
+                width="450"
+                height="300"
+                loading="lazy"
+                alt="Costanera porteña imaginada bajo la nieve al anochecer."
+            /></picture>
+            <div class="body">
+              <span class="pill">P1 · Concepto original</span>
+              <h3>El Eternauta</h3>
+              <p>450 × 300 · 36.030 B · WebP</p>
+              <code>/shop?collection=el-eternauta</code>
+            </div>
+          </article>
+        </div>
+        <p>
+          <strong>El Eternauta</strong> <code>/products/seed-comic-eternonauta</code> ·
+          <strong>Optimus Prime</strong> <code>/products/seed-collectible-optimus-limited</code>
+        </p>
+      </section>
+      <section id="layout">
+        <h2>Distribución propuesta</h2>
+        <div class="grid layouts">
+          <article class="card">
+            <h3>Escritorio</h3>
+            <ol class="flow">
+              <li>Header y búsqueda</li>
+              <li>Hero panorámico</li>
+              <li>Categorías en tres columnas</li>
+              <li>Nuevos ingresos y destacados</li>
+              <li>Universos</li>
+              <li>Colección editorial</li>
+              <li>Editoriales y footer</li>
+            </ol>
+          </article>
+          <article class="card">
+            <h3>Móvil</h3>
+            <ol class="flow">
+              <li>Header compacto</li>
+              <li>Hero y CTA fuera de la foto</li>
+              <li>Categorías apiladas</li>
+              <li>Productos en dos columnas</li>
+              <li>Universos</li>
+              <li>Colección editorial</li>
+              <li>Navegación inferior y footer</li>
+            </ol>
+          </article>
+        </div>
+      </section>
+      <section id="products">
+        <h2>Catálogo fotografiable · 30 fichas</h2>
+        <p>
+          Cada tarjeta muestra el placeholder real del catálogo. Abrí las imágenes de terceros en su
+          origen para comparar edición o modelo. La lámina evita cargar automáticamente imágenes
+          cuya reutilización no fue acreditada.
+        </p>
+        <label class="search"
+          >Buscar por nombre, ID o categoría<input id="filter" type="search" autocomplete="off"
+        /></label>
+        <p id="count" role="status">30 fichas</p>
+        <div class="grid">
+          <article class="card product" data-id="seed-collectible-batman-figure">
+            <figure>
+              <img
+                src="../public/images/catalog-placeholder.svg"
+                width="320"
+                height="320"
+                loading="lazy"
+                alt="Imagen provisoria de Figura articulada Batman"
+              />
+              <figcaption>Imagen vigente de la ficha</figcaption>
+            </figure>
+            <div class="body">
+              <span class="pill">Restringido</span>
+              <h3>Figura articulada Batman</h3>
+              <code>seed-collectible-batman-figure</code>
+              <p>Coleccionables · Activo · Destacado</p>
+              <p>
+                <strong>Referencia</strong> Batman (Arkham Asylum), DC Multiverse, McFarlane Toys ·
+                UPC 787926153460. Referencia comercial por confirmar.
+              </p>
+              <p>Precisar Arkham Asylum y 7″ nominales (aprox. 17,8 cm); conservar fabricante.</p>
+              <p>
+                <strong>Alt propuesto</strong> Batman (Arkham Asylum), DC Multiverse, McFarlane
+                Toys, vista principal
+              </p>
+              <p class="actions">
+                <a
+                  href="https://mcfarlane.com/toys/batman-batman-arkham-asylum/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Abrir ficha de referencia</a
+                >
+                <a
+                  href="https://mcfarlanetoysstore.com/terms-of-use/?setCurrencyId=43"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Condiciones</a
+                >
+              </p>
+              <p class="dim">Sin enlace individual de imagen verificado.</p>
+            </div>
+          </article>
+          <article class="card product" data-id="seed-collectible-darth-vader-pop">
+            <figure>
+              <img
+                src="../public/images/catalog-placeholder.svg"
+                width="320"
+                height="320"
+                loading="lazy"
+                alt="Imagen provisoria de Funko Pop Darth Vader"
+              />
+              <figcaption>Imagen vigente de la ficha</figcaption>
+            </figure>
+            <div class="body">
+              <span class="pill">Restringido</span>
+              <h3>Funko Pop Darth Vader</h3>
+              <code>seed-collectible-darth-vader-pop</code>
+              <p>Coleccionables · Activo</p>
+              <p>
+                <strong>Referencia</strong> Pop! Darth Vader — Episode IV: A New Hope, Funko ·
+                Artículo 67534. Referencia comercial por confirmar.
+              </p>
+              <p>Precisar Episode IV y la variante 67534; usar la altura oficial cuando figure.</p>
+              <p>
+                <strong>Alt propuesto</strong> Pop! Darth Vader — Episode IV: A New Hope, Funko,
+                vista principal
+              </p>
+              <p class="actions">
+                <a
+                  href="https://funko.com/ca/pop-darth-vader---star-wars-episode-iv-a-new-hope/67534.html"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Abrir ficha de referencia</a
+                >
+                <a
+                  href="https://funko.com/terms-and-conditions/terms-conditions-v1.html"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Condiciones</a
+                >
+              </p>
+              <p class="dim">Sin enlace individual de imagen verificado.</p>
+            </div>
+          </article>
+          <article class="card product" data-id="seed-collectible-dream-pop">
+            <figure>
+              <img
+                src="../public/images/catalog-placeholder.svg"
+                width="320"
+                height="320"
+                loading="lazy"
+                alt="Imagen provisoria de Funko Pop Dream"
+              />
+              <figcaption>Imagen vigente de la ficha</figcaption>
+            </figure>
+            <div class="body">
+              <span class="pill">Restringido</span>
+              <h3>Funko Pop Dream</h3>
+              <code>seed-collectible-dream-pop</code>
+              <p>Coleccionables · Activo</p>
+              <p>
+                <strong>Referencia</strong> Pop! Dream with Sand Pouch, Funko · Artículo 79452.
+                Referencia comercial por confirmar.
+              </p>
+              <p>
+                Precisar la variante con bolsa de arena y la edición From the Vault que identifica
+                la página; no inferir tirada.
+              </p>
+              <p>
+                <strong>Alt propuesto</strong> Pop! Dream with Sand Pouch, Funko, vista principal
+              </p>
+              <p class="actions">
+                <a
+                  href="https://funko.com/ca/pop-dream-with-sand-pouch/79452.html"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Abrir ficha de referencia</a
+                >
+                <a
+                  href="https://funko.com/terms-and-conditions/terms-conditions-v1.html"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Condiciones</a
+                >
+              </p>
+              <p class="dim">Sin enlace individual de imagen verificado.</p>
+            </div>
+          </article>
+          <article class="card product" data-id="seed-collectible-goku-figure">
+            <figure>
+              <img
+                src="../public/images/catalog-placeholder.svg"
+                width="320"
+                height="320"
+                loading="lazy"
+                alt="Imagen provisoria de Figura articulada Goku"
+              />
+              <figcaption>Imagen vigente de la ficha</figcaption>
+            </figure>
+            <div class="body">
+              <span class="pill">Restringido</span>
+              <h3>Figura articulada Goku</h3>
+              <code>seed-collectible-goku-figure</code>
+              <p>Coleccionables · Activo</p>
+              <p>
+                <strong>Referencia</strong> Goku Super Hero Ver., Dragon Stars, Bandai · Artículo
+                40720. Referencia comercial por confirmar.
+              </p>
+              <p>
+                Cambiar los 14 cm del seed por la escala nominal publicada de 6,5″ (aprox. 16,5 cm)
+                y precisar Super Hero.
+              </p>
+              <p>
+                <strong>Alt propuesto</strong> Goku Super Hero Ver., Dragon Stars, Bandai, vista
+                principal
+              </p>
+              <p class="actions">
+                <a
+                  href="https://www.bandai.com/goku-dragon-ball-super-super-hero"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Abrir ficha de referencia</a
+                >
+                <a
+                  href="https://www.bandai.com/media/catalog/product/3/5/35855_40720_db_dragonstars_goku_dragon_ball_super_super_hero_05_hires.jpg?quality=80&amp;bg-color=255,255,255&amp;fit=bounds&amp;height=300&amp;width=300&amp;canvas=300:300"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Ver imagen en origen</a
+                >
+                <a
+                  href="https://www.bandai.com/terms-conditions"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Condiciones</a
+                >
+              </p>
+              <p class="dim">
+                JPEG (extensión) · 300 × 300 solicitados al CDN, sin comprobar descarga
+              </p>
+            </div>
+          </article>
+          <article class="card product" data-id="seed-collectible-hellboy-statue">
+            <figure>
+              <img
+                src="../public/images/catalog-placeholder.svg"
+                width="320"
+                height="320"
+                loading="lazy"
+                alt="Imagen provisoria de Estatua Hellboy"
+              />
+              <figcaption>Imagen vigente de la ficha</figcaption>
+            </figure>
+            <div class="body">
+              <span class="pill">Permiso pendiente</span>
+              <h3>Estatua Hellboy</h3>
+              <code>seed-collectible-hellboy-statue</code>
+              <p>Coleccionables · Activo</p>
+              <p>
+                <strong>Referencia</strong> Estatua Hellboy basada en Hellboy: The Board Game,
+                Mantic Games y Dark Horse Direct · Código no localizado. Referencia comercial por
+                confirmar.
+              </p>
+              <p>
+                Precisar la colaboración y el modelo del anuncio; retirar 25 cm hasta validar altura
+                de esa pieza.
+              </p>
+              <p>
+                <strong>Alt propuesto</strong> Estatua Hellboy basada en Hellboy: The Board Game,
+                Mantic Games y Dark Horse Direct, vista principal
+              </p>
+              <p class="actions">
+                <a
+                  href="https://www.manticgames.com/news/dark-horse-comics-and-mantic-games-team-up-for-new-hellboy-statue/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Abrir ficha de referencia</a
+                >
+                <a
+                  href="https://www.manticgames.com/wp-content/uploads/2020/02/HBY_STATUE_MANTIC_SERIES_FRONT_FOOTER.png"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Ver imagen en origen</a
+                >
+              </p>
+              <p class="dim">PNG (extensión) · 1024 × 1024 (Open Graph)</p>
+            </div>
+          </article>
+          <article class="card product" data-id="seed-collectible-iron-man-helmet">
+            <figure>
+              <img
+                src="../public/images/catalog-placeholder.svg"
+                width="320"
+                height="320"
+                loading="lazy"
+                alt="Imagen provisoria de Réplica del casco de Iron Man"
+              />
+              <figcaption>Imagen vigente de la ficha</figcaption>
+            </figure>
+            <div class="body">
+              <span class="pill">Restringido</span>
+              <h3>Réplica del casco de Iron Man</h3>
+              <code>seed-collectible-iron-man-helmet</code>
+              <p>Coleccionables · Activo · Destacado</p>
+              <p>
+                <strong>Referencia</strong> Marvel Legends Iron Man Mark 85 Premium Electronic
+                Helmet, Hasbro · F90165L00. Referencia comercial por confirmar.
+              </p>
+              <p>
+                Precisar Mark 85 electrónico; dejar la altura de 28 cm sin publicar si no
+                corresponde a una dimensión oficial.
+              </p>
+              <p>
+                <strong>Alt propuesto</strong> Marvel Legends Iron Man Mark 85 Premium Electronic
+                Helmet, Hasbro, vista principal
+              </p>
+              <p class="actions">
+                <a
+                  href="https://www.hasbropulse.com/product/marvel-legends-series-iron-man-mark-85-premium-electronic-helmet/F90165L00"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Abrir ficha de referencia</a
+                >
+                <a
+                  href="https://cdn.media.amplience.net/i/hasbropulse/F9016_LS_AVN_LEGENDS_GEAR_2_0003_Black_2000px_300DPI.png"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Ver imagen en origen</a
+                >
+                <a
+                  href="https://www.hasbropulse.com/pages/terms-of-use"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Condiciones</a
+                >
+              </p>
+              <p class="dim">PNG (extensión)</p>
+            </div>
+          </article>
+          <article class="card product" data-id="seed-collectible-optimus-limited">
+            <figure>
+              <img
+                src="../public/images/catalog-placeholder.svg"
+                width="320"
+                height="320"
+                loading="lazy"
+                alt="Imagen provisoria de Optimus Prime, edición limitada"
+              />
+              <figcaption>Imagen vigente de la ficha</figcaption>
+            </figure>
+            <div class="body">
+              <span class="pill">Permiso pendiente</span>
+              <h3>Optimus Prime, edición limitada</h3>
+              <code>seed-collectible-optimus-limited</code>
+              <p>Coleccionables · Activo</p>
+              <p>
+                <strong>Referencia</strong> Optimus Prime DLX Special Edition, Age of Extinction,
+                threezero · Ficha 7175 (referencia web, no UPC). Referencia comercial por confirmar.
+              </p>
+              <p>
+                Precisar Special Edition y DLX; reemplazar los 30 cm por la medida oficial del
+                modelo si se confirma y dejar tirada sin completar.
+              </p>
+              <p>
+                <strong>Alt propuesto</strong> Optimus Prime DLX Special Edition, Age of Extinction,
+                threezero, vista principal
+              </p>
+              <p class="actions">
+                <a
+                  href="https://www.threezerohk.com/shop/transformers-age-of-extinction-dlx-optimus-prime-7175"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Abrir ficha de referencia</a
+                >
+                <a
+                  href="https://www.threezerohk.com/web/image/ir.attachment/220478/datas?width=1024&amp;height=1024"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Ver imagen en origen</a
+                >
+              </p>
+              <p class="dim">Formato y resolución por verificar</p>
+            </div>
+          </article>
+          <article class="card product" data-id="seed-collectible-spider-man-figure">
+            <figure>
+              <img
+                src="../public/images/catalog-placeholder.svg"
+                width="320"
+                height="320"
+                loading="lazy"
+                alt="Imagen provisoria de Figura articulada Spider-Man"
+              />
+              <figcaption>Imagen vigente de la ficha</figcaption>
+            </figure>
+            <div class="body">
+              <span class="pill">Restringido</span>
+              <h3>Figura articulada Spider-Man</h3>
+              <code>seed-collectible-spider-man-figure</code>
+              <p>Coleccionables · Activo</p>
+              <p>
+                <strong>Referencia</strong> Marvel Legends Spider-Man, Comics Design, Hasbro ·
+                F34775L00. Referencia comercial por confirmar.
+              </p>
+              <p>
+                Precisar Comics Design; conservar categoría y fabricante. Mostrar 6″ como escala si
+                se incluye medida.
+              </p>
+              <p>
+                <strong>Alt propuesto</strong> Marvel Legends Spider-Man, Comics Design, Hasbro,
+                vista principal
+              </p>
+              <p class="actions">
+                <a
+                  href="https://www.hasbropulse.com/product/marvel-legends-series-spiderman-marvel-comics/F34775L00"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Abrir ficha de referencia</a
+                >
+                <a
+                  href="https://cdn.media.amplience.net/i/hasbropulse/F3477_PROD_SPD_LEGENDS_BLUE1_0001_tif_2000px_300DPI?%24large%24"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Ver imagen en origen</a
+                >
+                <a
+                  href="https://www.hasbropulse.com/pages/terms-of-use"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Condiciones</a
+                >
+              </p>
+              <p class="dim">Formato y resolución por verificar</p>
+            </div>
+          </article>
+          <article class="card product" data-id="seed-collectible-superman-statue">
+            <figure>
+              <img
+                src="../public/images/catalog-placeholder.svg"
+                width="320"
+                height="320"
+                loading="lazy"
+                alt="Imagen provisoria de Estatua Superman"
+              />
+              <figcaption>Imagen vigente de la ficha</figcaption>
+            </figure>
+            <div class="body">
+              <span class="pill">Permiso pendiente</span>
+              <h3>Estatua Superman</h3>
+              <code>seed-collectible-superman-statue</code>
+              <p>Coleccionables · Activo · Destacado</p>
+              <p>
+                <strong>Referencia</strong> Superman Absolute, Art Scale 1/10, Iron Studios ·
+                Referencia por nombre y línea; SKU no localizado. Referencia comercial por
+                confirmar.
+              </p>
+              <p>
+                Precisar Superman Absolute y escala 1/10. Retirar 22 cm del seed hasta acreditar la
+                altura de esta edición.
+              </p>
+              <p>
+                <strong>Alt propuesto</strong> Superman Absolute, Art Scale 1/10, Iron Studios,
+                vista principal
+              </p>
+              <p class="actions">
+                <a
+                  href="https://ironstudios.com/products/statue-superman-absolute-dc-comics-art-scale-1-10-iron-studios"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Abrir ficha de referencia</a
+                >
+                <a
+                  href="http://ironstudios.com/cdn/shop/files/White_E-Commerce_1fc0b8ab-8321-4a12-a33c-04a008d8b3d4.jpg?v=1769627642"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Ver imagen en origen</a
+                >
+              </p>
+              <p class="dim">JPEG (extensión) · 1000 × 1000 (Open Graph)</p>
+            </div>
+          </article>
+          <article class="card product" data-id="seed-collectible-wolverine-pop">
+            <figure>
+              <img
+                src="../public/images/catalog-placeholder.svg"
+                width="320"
+                height="320"
+                loading="lazy"
+                alt="Imagen provisoria de Funko Pop Wolverine"
+              />
+              <figcaption>Imagen vigente de la ficha</figcaption>
+            </figure>
+            <div class="body">
+              <span class="pill">Restringido</span>
+              <h3>Funko Pop Wolverine</h3>
+              <code>seed-collectible-wolverine-pop</code>
+              <p>Coleccionables · Activo</p>
+              <p>
+                <strong>Referencia</strong> Pop! Wolverine n.º 05, Funko · Artículo 2277. Referencia
+                comercial por confirmar.
+              </p>
+              <p>
+                Precisar el n.º 05 y el artículo de Funko; conservar la línea Pop! y verificar
+                altura publicada.
+              </p>
+              <p><strong>Alt propuesto</strong> Pop! Wolverine n.º 05, Funko, vista principal</p>
+              <p class="actions">
+                <a
+                  href="https://funko.com/ca/pop-wolverine/2277.html"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Abrir ficha de referencia</a
+                >
+                <a
+                  href="https://funko.com/terms-and-conditions/terms-conditions-v1.html"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Condiciones</a
+                >
+              </p>
+              <p class="dim">Sin enlace individual de imagen verificado.</p>
+            </div>
+          </article>
+          <article class="card product" data-id="seed-comic-akira-one">
+            <figure>
+              <img
+                src="../public/images/catalog-placeholder.svg"
+                width="320"
+                height="320"
+                loading="lazy"
+                alt="Imagen provisoria de Akira, tomo 1"
+              />
+              <figcaption>Imagen vigente de la ficha</figcaption>
+            </figure>
+            <div class="body">
+              <span class="pill">Permiso pendiente</span>
+              <h3>Akira, tomo 1</h3>
+              <code>seed-comic-akira-one</code>
+              <p>Cómics · Activo</p>
+              <p>
+                <strong>Referencia</strong> AKIRA Vol. 1, 4.ª edición OVNI Manga, Argentina · ISBN
+                9789878195735. Referencia comercial por confirmar.
+              </p>
+              <p>
+                La ficha dice Ivrea. La edición argentina en español de OVNI Manga es una candidata
+                por confirmar. Kodansha en inglés es otra edición. Conservar el registro actual
+                hasta decidir.
+              </p>
+              <p>
+                <strong>Alt propuesto</strong> Portada del primer tomo de Akira, cuarta edición
+                argentina de OVNI Manga.
+              </p>
+              <p class="actions">
+                <a
+                  href="https://www.ovnipress.net/productos/akira-vol-1/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Abrir ficha de referencia</a
+                >
+                <a
+                  href="https://acdn-us.mitiendanube.com/stores/001/326/487/products/9789878195735-16a8a7312cf2149bb217928002853481-640-0.webp"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Ver imagen en origen</a
+                >
+              </p>
+              <p class="dim">WEBP (extensión)</p>
+            </div>
+          </article>
+          <article class="card product" data-id="seed-comic-batman-year-one">
+            <figure>
+              <img
+                src="../public/images/catalog-placeholder.svg"
+                width="320"
+                height="320"
+                loading="lazy"
+                alt="Imagen provisoria de Batman: Año Uno"
+              />
+              <figcaption>Imagen vigente de la ficha</figcaption>
+            </figure>
+            <div class="body">
+              <span class="pill">Permiso pendiente</span>
+              <h3>Batman: Año Uno</h3>
+              <code>seed-comic-batman-year-one</code>
+              <p>Cómics · Activo · Destacado</p>
+              <p>
+                <strong>Referencia</strong> Batman: Año Uno, 3.ª edición OVNI Press · ISBN
+                9789878195995. Referencia comercial por confirmar.
+              </p>
+              <p>Agregar edición e ISBN y 144 páginas. Conservar autores, editorial y español.</p>
+              <p>
+                <strong>Alt propuesto</strong> Portada de Batman: Año Uno, 3.ª edición OVNI Press
+              </p>
+              <p class="actions">
+                <a
+                  href="https://www.ovnipress.net/productos/batman-ano-uno-3ra-edicion-240qo/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Abrir ficha de referencia</a
+                >
+                <a
+                  href="http://acdn-us.mitiendanube.com/stores/001/184/069/products/batman_a_c3_b1o_uno_3ra_cov-7d43be04a0c1e39ee917745538512217-640-0.webp"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Ver imagen en origen</a
+                >
+              </p>
+              <p class="dim">WEBP (extensión)</p>
+            </div>
+          </article>
+          <article class="card product" data-id="seed-comic-daredevil-born-again">
+            <figure>
+              <img
+                src="../public/images/catalog-placeholder.svg"
+                width="320"
+                height="320"
+                loading="lazy"
+                alt="Imagen provisoria de Daredevil: Born Again"
+              />
+              <figcaption>Imagen vigente de la ficha</figcaption>
+            </figure>
+            <div class="body">
+              <span class="pill">Permiso pendiente</span>
+              <h3>Daredevil: Born Again</h3>
+              <code>seed-comic-daredevil-born-again</code>
+              <p>Cómics · Activo</p>
+              <p>
+                <strong>Referencia</strong> Daredevil: Born Again, Marvel Must-Have, Panini España ·
+                ISBN 9788411504317. Referencia comercial por confirmar.
+              </p>
+              <p>Precisar sello/edición y cambiar la subcategoría de rústica a tapa dura.</p>
+              <p>
+                <strong>Alt propuesto</strong> Portada de Daredevil: Born Again, Marvel Must-Have,
+                Panini España
+              </p>
+              <p class="actions">
+                <a
+                  href="https://www.elcorteingles.es/libros/A47055183-reedicion-marvel-must-have-daredevil-born-again-tapa-dura/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Abrir ficha de referencia</a
+                >
+                <a
+                  href="https://dam.elcorteingles.es/producto/www-001006580269667-00.jpg"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Ver imagen en origen</a
+                >
+              </p>
+              <p class="dim">JPEG (extensión)</p>
+            </div>
+          </article>
+          <article class="card product" data-id="seed-comic-dragon-ball-one">
+            <figure>
+              <img
+                src="../public/images/catalog-placeholder.svg"
+                width="320"
+                height="320"
+                loading="lazy"
+                alt="Imagen provisoria de Dragon Ball, tomo 1"
+              />
+              <figcaption>Imagen vigente de la ficha</figcaption>
+            </figure>
+            <div class="body">
+              <span class="pill">Permiso pendiente</span>
+              <h3>Dragon Ball, tomo 1</h3>
+              <code>seed-comic-dragon-ball-one</code>
+              <p>Cómics · Activo · Destacado</p>
+              <p>
+                <strong>Referencia</strong> Dragon Ball Kanzenban, tomo 1, Editorial Ivrea Argentina
+                · ISBN 9791387784720 (librería). Referencia comercial por confirmar.
+              </p>
+              <p>Precisar Kanzenban y registrar ISBN. Mantener manga, Ivrea, español y Toriyama.</p>
+              <p>
+                <strong>Alt propuesto</strong> Portada de Dragon Ball Kanzenban, tomo 1, Editorial
+                Ivrea Argentina
+              </p>
+              <p class="actions">
+                <a
+                  href="https://www.ivrea.com.ar/proximas-archivo-04/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Abrir ficha de referencia</a
+                >
+                <a
+                  href="https://zonatronik.com/wp-content/uploads/2025/05/9791387784720.jpg"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Ver imagen en origen</a
+                >
+              </p>
+              <p class="dim">JPEG (extensión)</p>
+            </div>
+          </article>
+          <article class="card product" data-id="seed-comic-eternonauta">
+            <figure>
+              <img
+                src="../public/images/catalog-placeholder.svg"
+                width="320"
+                height="320"
+                loading="lazy"
+                alt="Imagen provisoria de El Eternauta"
+              />
+              <figcaption>Imagen vigente de la ficha</figcaption>
+            </figure>
+            <div class="body">
+              <span class="pill">Permiso pendiente</span>
+              <h3>El Eternauta</h3>
+              <code>seed-comic-eternonauta</code>
+              <p>Cómics · Activo</p>
+              <p>
+                <strong>Referencia</strong> El Eternauta, edición cartoné de Planeta Cómic · ISBN
+                9789504977117. Edición coincide por ISBN en Firestore.
+              </p>
+              <p>Registrar ISBN y precisar cartoné; conservar autores, editorial y tapa dura.</p>
+              <p>
+                <strong>Alt propuesto</strong> Portada de El Eternauta, edición cartoné de Planeta
+                Cómic
+              </p>
+              <p class="actions">
+                <a
+                  href="https://www.planetadelibros.com.ar/libro-el-eternauta-td/354043"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Abrir ficha de referencia</a
+                >
+                <a
+                  href="https://pdlibrosarg.cdnstatics2.com/usuaris/libros/thumbs/59dafbf8-b6c8-4294-a6ff-6bd497cc56b4/d_295_510/portada_el-eternauta-cartone_hgoesterheld_202209122040.webp"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Ver imagen en origen</a
+                >
+              </p>
+              <p class="dim">WEBP (extensión) · 295 × 214 (atributos HTML)</p>
+            </div>
+          </article>
+          <article class="card product" data-id="seed-comic-hellboy-seed">
+            <figure>
+              <img
+                src="../public/images/catalog-placeholder.svg"
+                width="320"
+                height="320"
+                loading="lazy"
+                alt="Imagen provisoria de Hellboy: Semilla de destrucción"
+              />
+              <figcaption>Imagen vigente de la ficha</figcaption>
+            </figure>
+            <div class="body">
+              <span class="pill">Permiso pendiente</span>
+              <h3>Hellboy: Semilla de destrucción</h3>
+              <code>seed-comic-hellboy-seed</code>
+              <p>Cómics · Inactivo · Destacado</p>
+              <p>
+                <strong>Referencia</strong> Hellboy: Semilla de Destrucción, OVNI Press · ISBN
+                9789877242027. Referencia comercial por confirmar.
+              </p>
+              <p>
+                El seed combina la marca Dark Horse con el idioma español. Esta edición local de 120
+                páginas es una candidata a confirmar. El tomo Dark Horse publicado en inglés queda
+                como referencia alternativa.
+              </p>
+              <p>
+                <strong>Alt propuesto</strong> Portada de Hellboy: Semilla de Destrucción, edición
+                de OVNI Press.
+              </p>
+              <p class="actions">
+                <a
+                  href="https://www.ovnipress.net/productos/hellboy-semilla-de-destruccion/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Abrir ficha de referencia</a
+                >
+                <a
+                  href="https://acdn-us.mitiendanube.com/stores/001/184/069/products/hb03-11-abb665450cbc35f31b15908669384363-640-0.webp"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Ver imagen en origen</a
+                >
+              </p>
+              <p class="dim">WEBP (extensión)</p>
+            </div>
+          </article>
+          <article class="card product" data-id="seed-comic-mafalda">
+            <figure>
+              <img
+                src="../public/images/catalog-placeholder.svg"
+                width="320"
+                height="320"
+                loading="lazy"
+                alt="Imagen provisoria de Mafalda, tomo 1"
+              />
+              <figcaption>Imagen vigente de la ficha</figcaption>
+            </figure>
+            <div class="body">
+              <span class="pill">Permiso pendiente</span>
+              <h3>Mafalda, tomo 1</h3>
+              <code>seed-comic-mafalda</code>
+              <p>Cómics · Activo</p>
+              <p>
+                <strong>Referencia</strong> Mafalda 1, Ediciones de la Flor · ISBN 9789505156016.
+                Edición coincide por ISBN en Firestore.
+              </p>
+              <p>Agregar ISBN de la lista editorial y conservar tomo, editorial y autor.</p>
+              <p><strong>Alt propuesto</strong> Portada de Mafalda 1, Ediciones de la Flor</p>
+              <p class="actions">
+                <a
+                  href="https://edicionesdelaflor.com.ar/wp-content/uploads/2023/11/DE-LA-FLOR-LISTA-129.pdf#page=1"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Abrir ficha de referencia</a
+                >
+                <a
+                  href="https://www.librosdelaarena.com.ar/media/catalog/product/cache/5be8613c49569c873a50ed7e321cb477/9/5/9505156014_9789505156016_2023-05-11_09_01_02.jpg"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Ver imagen en origen</a
+                >
+              </p>
+              <p class="dim">JPEG (extensión) · 700 × 700 (atributos HTML)</p>
+            </div>
+          </article>
+          <article class="card product" data-id="seed-comic-ms-marvel">
+            <figure>
+              <img
+                src="../public/images/catalog-placeholder.svg"
+                width="320"
+                height="320"
+                loading="lazy"
+                alt="Imagen provisoria de Ms. Marvel: Fuera de lo normal"
+              />
+              <figcaption>Imagen vigente de la ficha</figcaption>
+            </figure>
+            <div class="body">
+              <span class="pill">Permiso pendiente</span>
+              <h3>Ms. Marvel: Fuera de lo normal</h3>
+              <code>seed-comic-ms-marvel</code>
+              <p>Cómics · Activo</p>
+              <p>
+                <strong>Referencia</strong> Ms. Marvel 1: Fuera de lo normal, Panini España · ISBN
+                9788490941515. Referencia comercial por confirmar.
+              </p>
+              <p>Agregar ISBN y denominación completa. Conservar autores y español.</p>
+              <p>
+                <strong>Alt propuesto</strong> Portada de Ms. Marvel 1: Fuera de lo normal, Panini
+                España
+              </p>
+              <p class="actions">
+                <a
+                  href="https://latam.casadellibro.com/libro-ms-marvel-1-fuera-de-lo-normal/9788490941515/2576472"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Abrir ficha de referencia</a
+                >
+                <a
+                  href="https://imagessl5.casadellibro.com/a/l/t1/15/9788490941515.jpg"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Ver imagen en origen</a
+                >
+              </p>
+              <p class="dim">JPEG (extensión)</p>
+            </div>
+          </article>
+          <article class="card product" data-id="seed-comic-saga-one">
+            <figure>
+              <img
+                src="../public/images/catalog-placeholder.svg"
+                width="320"
+                height="320"
+                loading="lazy"
+                alt="Imagen provisoria de Saga, volumen 1"
+              />
+              <figcaption>Imagen vigente de la ficha</figcaption>
+            </figure>
+            <div class="body">
+              <span class="pill">Permiso pendiente</span>
+              <h3>Saga, volumen 1</h3>
+              <code>seed-comic-saga-one</code>
+              <p>Cómics · Activo</p>
+              <p>
+                <strong>Referencia</strong> Saga, Vol. 1 Trade Paperback original, Image Comics ·
+                ISBN 9781607066019. Referencia comercial por confirmar.
+              </p>
+              <p>
+                Precisar TP original y corregir idioma a inglés; no mezclar la portada de la edición
+                6×9 posterior.
+              </p>
+              <p>
+                <strong>Alt propuesto</strong> Portada de Saga, Vol. 1 Trade Paperback original,
+                Image Comics
+              </p>
+              <p class="actions">
+                <a
+                  href="https://imagecomics.com/comics/releases/saga-vol-1-tp"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Abrir ficha de referencia</a
+                >
+                <a
+                  href="https://imagecomics.com/files/releases/_1200x630_fit_center-center_82_none/Saga_vol1-1.png?mtime=1614291286"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Ver imagen en origen</a
+                >
+              </p>
+              <p class="dim">PNG (extensión) · 418 × 630 (Open Graph)</p>
+            </div>
+          </article>
+          <article class="card product" data-id="seed-comic-sandman-preludes">
+            <figure>
+              <img
+                src="../public/images/catalog-placeholder.svg"
+                width="320"
+                height="320"
+                loading="lazy"
+                alt="Imagen provisoria de Sandman: Preludios y nocturnos"
+              />
+              <figcaption>Imagen vigente de la ficha</figcaption>
+            </figure>
+            <div class="body">
+              <span class="pill">Permiso pendiente</span>
+              <h3>Sandman: Preludios y nocturnos</h3>
+              <code>seed-comic-sandman-preludes</code>
+              <p>Cómics · Activo</p>
+              <p>
+                <strong>Referencia</strong> Biblioteca Sandman 01: Preludios y nocturnos, ECC · ISBN
+                9788418326592. Referencia comercial por confirmar.
+              </p>
+              <p>
+                Precisar edición Biblioteca, tapa dura y 240 páginas. Mantener español; cotejar
+                coautores por edición.
+              </p>
+              <p>
+                <strong>Alt propuesto</strong> Portada de Biblioteca Sandman 01: Preludios y
+                nocturnos, ECC
+              </p>
+              <p class="actions">
+                <a
+                  href="https://openlibrary.org/books/OL47328845M/Biblioteca_Sandman_vol._01"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Abrir ficha de referencia</a
+                >
+                <a
+                  href="https://cdn.agapea.com/ECC-Ediciones/Biblioteca-Sandman-vol-01-Preludios-y-nocturnos-Segunda-edicion--i7n19782093.jpg"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Ver imagen en origen</a
+                >
+              </p>
+              <p class="dim">JPEG (extensión)</p>
+            </div>
+          </article>
+          <article class="card product" data-id="seed-comic-spawn-one">
+            <figure>
+              <img
+                src="../public/images/catalog-placeholder.svg"
+                width="320"
+                height="320"
+                loading="lazy"
+                alt="Imagen provisoria de Spawn #1"
+              />
+              <figcaption>Imagen vigente de la ficha</figcaption>
+            </figure>
+            <div class="body">
+              <span class="pill">Permiso pendiente</span>
+              <h3>Spawn #1</h3>
+              <code>seed-comic-spawn-one</code>
+              <p>Cómics · Activo</p>
+              <p>
+                <strong>Referencia</strong> Spawn #1, número original de Image Comics · Número 1 de
+                la serie Spawn. Referencia comercial por confirmar.
+              </p>
+              <p>
+                Conservar grapa, Image Comics y autor; cambiar idioma a inglés para la referencia
+                original y excluir variantes Director’s Cut.
+              </p>
+              <p>
+                <strong>Alt propuesto</strong> Portada de Spawn #1, número original de Image Comics
+              </p>
+              <p class="actions">
+                <a
+                  href="https://imagecomics.com/read/spawn"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Abrir ficha de referencia</a
+                >
+              </p>
+              <p class="dim">Sin enlace individual de imagen verificado.</p>
+            </div>
+          </article>
+          <article class="card product" data-id="seed-comic-spider-man-blue">
+            <figure>
+              <img
+                src="../public/images/catalog-placeholder.svg"
+                width="320"
+                height="320"
+                loading="lazy"
+                alt="Imagen provisoria de Spider-Man: Azul"
+              />
+              <figcaption>Imagen vigente de la ficha</figcaption>
+            </figure>
+            <div class="body">
+              <span class="pill">Permiso pendiente</span>
+              <h3>Spider-Man: Azul</h3>
+              <code>seed-comic-spider-man-blue</code>
+              <p>Cómics · Activo · Destacado</p>
+              <p>
+                <strong>Referencia</strong> 100% Marvel HC: Spiderman — Azul, Panini España ·
+                Colección 100% Marvel HC, tomo único; ISBN pendiente. Referencia comercial por
+                confirmar.
+              </p>
+              <p>
+                Precisar 100% Marvel HC y conservar tapa dura. Mantener el ISBN vacío hasta tener un
+                dato de esa edición.
+              </p>
+              <p>
+                <strong>Alt propuesto</strong> Portada de 100% Marvel HC: Spiderman — Azul, Panini
+                España
+              </p>
+              <p class="actions">
+                <a
+                  href="https://fichas.universomarvel.com/esp/100mhcspap.html"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Abrir ficha de referencia</a
+                >
+                <a
+                  href="https://fichas.universomarvel.com/esp/portadas/100mhcspap.jpg"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Ver imagen en origen</a
+                >
+              </p>
+              <p class="dim">JPEG (extensión) · 150 px de ancho en HTML</p>
+            </div>
+          </article>
+          <article class="card product" data-id="seed-comic-superman-all-star">
+            <figure>
+              <img
+                src="../public/images/catalog-placeholder.svg"
+                width="320"
+                height="320"
+                loading="lazy"
+                alt="Imagen provisoria de All-Star Superman"
+              />
+              <figcaption>Imagen vigente de la ficha</figcaption>
+            </figure>
+            <div class="body">
+              <span class="pill">Permiso pendiente</span>
+              <h3>All-Star Superman</h3>
+              <code>seed-comic-superman-all-star</code>
+              <p>Cómics · Activo</p>
+              <p>
+                <strong>Referencia</strong> All Star Superman integral, 4.ª edición ECC, cartoné ·
+                ISBN 9788417401948. Referencia comercial por confirmar.
+              </p>
+              <p>Precisar 4.ª edición e ISBN; conservar cartoné, español y autores.</p>
+              <p>
+                <strong>Alt propuesto</strong> Portada de All Star Superman integral, 4.ª edición
+                ECC, cartoné
+              </p>
+              <p class="actions">
+                <a
+                  href="https://www.libreriaproteo.com/libro/ver/2104998-all-star-superman-4a-edicion.html"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Abrir ficha de referencia</a
+                >
+                <a
+                  href="http://portadas.libreriaproteo.com/0/1/9/4/8/9788417401948.JPG"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Ver imagen en origen</a
+                >
+              </p>
+              <p class="dim">JPEG (extensión)</p>
+            </div>
+          </article>
+          <article class="card product" data-id="seed-comic-watchmen">
+            <figure>
+              <img
+                src="../public/images/catalog-placeholder.svg"
+                width="320"
+                height="320"
+                loading="lazy"
+                alt="Imagen provisoria de Watchmen"
+              />
+              <figcaption>Imagen vigente de la ficha</figcaption>
+            </figure>
+            <div class="body">
+              <span class="pill">Permiso pendiente</span>
+              <h3>Watchmen</h3>
+              <code>seed-comic-watchmen</code>
+              <p>Cómics · Activo</p>
+              <p>
+                <strong>Referencia</strong> Watchmen, 2.ª edición limitada Absolute, Ovni Press ·
+                ISBN 9789878193656. Referencia comercial por confirmar.
+              </p>
+              <p>Precisar edición limitada Absolute en tapa dura. Mantener autores y editorial.</p>
+              <p>
+                <strong>Alt propuesto</strong> Portada de Watchmen, 2.ª edición limitada Absolute,
+                Ovni Press
+              </p>
+              <p class="actions">
+                <a
+                  href="https://www.tivanhc.com/productos/06-102"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Abrir ficha de referencia</a
+                >
+                <a
+                  href="https://ashcomics.cl/wp-content/uploads/2026/08/watchmen_cov_edicion_limitada_2da-1c04413a755966344517588944781836-1024-1024.webp"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Ver imagen en origen</a
+                >
+              </p>
+              <p class="dim">WEBP (extensión) · 1024 × 1485 (Open Graph)</p>
+            </div>
+          </article>
+          <article class="card product" data-id="seed-comic-x-men-dark-phoenix">
+            <figure>
+              <img
+                src="../public/images/catalog-placeholder.svg"
+                width="320"
+                height="320"
+                loading="lazy"
+                alt="Imagen provisoria de X-Men: La saga de Fénix Oscura"
+              />
+              <figcaption>Imagen vigente de la ficha</figcaption>
+            </figure>
+            <div class="body">
+              <span class="pill">Permiso pendiente</span>
+              <h3>X-Men: La saga de Fénix Oscura</h3>
+              <code>seed-comic-x-men-dark-phoenix</code>
+              <p>Cómics · Activo</p>
+              <p>
+                <strong>Referencia</strong> La Patrulla-X: La saga de Fénix Oscura, Marvel
+                Must-Have, Panini España · ISBN 9788413347035. Referencia comercial por confirmar.
+              </p>
+              <p>
+                Cambiar de omnibus a tapa dura y precisar Marvel Must-Have; conservar Chris
+                Claremont y John Byrne.
+              </p>
+              <p>
+                <strong>Alt propuesto</strong> Portada de La Patrulla-X: La saga de Fénix Oscura,
+                Marvel Must-Have, Panini España
+              </p>
+              <p class="actions">
+                <a
+                  href="https://latam.casadellibro.com/libro-la-patrulla-x-la-saga-de-fenix-oscura/9788413347035/12048218"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Abrir ficha de referencia</a
+                >
+                <a
+                  href="https://imagessl5.casadellibro.com/a/l/t1/35/9788413347035.jpg"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Ver imagen en origen</a
+                >
+              </p>
+              <p class="dim">JPEG (extensión)</p>
+            </div>
+          </article>
+          <article class="card product" data-id="seed-merchandise-akira-poster">
+            <figure>
+              <img
+                src="../public/images/catalog-placeholder.svg"
+                width="320"
+                height="320"
+                loading="lazy"
+                alt="Imagen provisoria de Póster Akira"
+              />
+              <figcaption>Imagen vigente de la ficha</figcaption>
+            </figure>
+            <div class="body">
+              <span class="pill">Identidad no verificada</span>
+              <h3>Póster Akira</h3>
+              <code>seed-merchandise-akira-poster</code>
+              <p>Merchandising · Activo</p>
+              <p>
+                <strong>Referencia</strong> Concepto original: Póster Ciudad orbital · No aplica a
+                un concepto. Identidad no verificada.
+              </p>
+              <p>
+                Reemplazar nombre, franquicia, marca y etiquetas de Akira por identidad original
+                COMIC VAULT. Mantener categoría póster. Diseñar arquitectura orbital propia, sin
+                personajes, portadas ni marcas de Akira.
+              </p>
+              <p>
+                <strong>Alt propuesto</strong> Póster de una ciudad orbital con ilustración
+                geométrica original
+              </p>
+              <p class="actions"></p>
+              <p class="dim">Sin enlace individual de imagen verificado.</p>
+            </div>
+          </article>
+          <article class="card product" data-id="seed-merchandise-batman-shirt">
+            <figure>
+              <img
+                src="../public/images/catalog-placeholder.svg"
+                width="320"
+                height="320"
+                loading="lazy"
+                alt="Imagen provisoria de Remera Batman"
+              />
+              <figcaption>Imagen vigente de la ficha</figcaption>
+            </figure>
+            <div class="body">
+              <span class="pill">Restringido</span>
+              <h3>Remera Batman</h3>
+              <code>seed-merchandise-batman-shirt</code>
+              <p>Merchandising · Activo · Destacado</p>
+              <p>
+                <strong>Referencia</strong> Batman Iconic Oversized Faded T-Shirt, DC Shop · Ficha
+                por nombre comercial; SKU público sin corroborar. Referencia comercial por
+                confirmar.
+              </p>
+              <p>
+                Reemplazar Vault Basics por la referencia de DC Shop, precisar corte y variante.
+                Cargar composición verificada de esta prenda.
+              </p>
+              <p>
+                <strong>Alt propuesto</strong> Batman Iconic Oversized Faded T-Shirt, DC Shop, vista
+                principal
+              </p>
+              <p class="actions">
+                <a
+                  href="https://shop.dc.com/products/batman-iconic-oversized-faded-t-shirt"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Abrir ficha de referencia</a
+                >
+                <a
+                  href="http://shop.dc.com/cdn/shop/files/oversized-faded-t-shirt-faded-black-front-68c975606bf36.jpg?v=1758033549"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Ver imagen en origen</a
+                >
+                <a
+                  href="https://shop.dc.com/pages/terms-of-use"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Condiciones</a
+                >
+              </p>
+              <p class="dim">JPEG (extensión) · 1000 × 1000 (Open Graph)</p>
+            </div>
+          </article>
+          <article class="card product" data-id="seed-merchandise-dragon-ball-cap">
+            <figure>
+              <img
+                src="../public/images/catalog-placeholder.svg"
+                width="320"
+                height="320"
+                loading="lazy"
+                alt="Imagen provisoria de Gorra Dragon Ball"
+              />
+              <figcaption>Imagen vigente de la ficha</figcaption>
+            </figure>
+            <div class="body">
+              <span class="pill">Permiso pendiente</span>
+              <h3>Gorra Dragon Ball</h3>
+              <code>seed-merchandise-dragon-ball-cap</code>
+              <p>Merchandising · Activo · Destacado</p>
+              <p>
+                <strong>Referencia</strong> Dragon Ball Z Snapback Cap Kame, ABYstyle · EAN
+                publicado 3700789260578. Referencia comercial por confirmar.
+              </p>
+              <p>
+                Cambiar marca a ABYstyle y precisar Kame y Snapback. Retirar gabardina hasta cotejar
+                composición publicada.
+              </p>
+              <p>
+                <strong>Alt propuesto</strong> Dragon Ball Z Snapback Cap Kame, ABYstyle, vista
+                principal
+              </p>
+              <p class="actions">
+                <a
+                  href="https://www.abystyle.com/en/dragon-ball/2349-dragon-ball-z-snapback-cap-kame-3700789260578.html"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Abrir ficha de referencia</a
+                >
+                <a
+                  href="https://comicstores.es/imagenes/3700789/370078926057.webp"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Ver imagen en origen</a
+                >
+              </p>
+              <p class="dim">WEBP (extensión) · 300 × 300 (atributos HTML)</p>
+            </div>
+          </article>
+          <article class="card product" data-id="seed-merchandise-mafalda-mug">
+            <figure>
+              <img
+                src="../public/images/catalog-placeholder.svg"
+                width="320"
+                height="320"
+                loading="lazy"
+                alt="Imagen provisoria de Taza Mafalda"
+              />
+              <figcaption>Imagen vigente de la ficha</figcaption>
+            </figure>
+            <div class="body">
+              <span class="pill">Permiso pendiente</span>
+              <h3>Taza Mafalda</h3>
+              <code>seed-merchandise-mafalda-mug</code>
+              <p>Merchandising · Activo</p>
+              <p>
+                <strong>Referencia</strong> Taza Mafalda «Cómo siendo tan distintas podemos ser tan
+                amigas», Mr Wonderful · Referencia por título exacto; SKU sin corroborar. Referencia
+                comercial por confirmar.
+              </p>
+              <p>
+                Cambiar marca a Mr Wonderful y precisar la leyenda. Confirmar composición en su
+                ficha antes de guardarla.
+              </p>
+              <p>
+                <strong>Alt propuesto</strong> Taza Mafalda «Cómo siendo tan distintas podemos ser
+                tan amigas», Mr Wonderful, vista principal
+              </p>
+              <p class="actions">
+                <a
+                  href="https://mrwonderful.com/products/taza-mafalda-como-siendo-tan-distintas-podemos-ser-tan-amigas"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Abrir ficha de referencia</a
+                >
+                <a
+                  href="http://mrwonderful.com/cdn/shop/files/mrw-8445641065247-Taza-Mafalda-Como-siendo-tan-distintas-podemos-ser-tan-amigas-ESP_08.jpg?v=1760533200"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Ver imagen en origen</a
+                >
+              </p>
+              <p class="dim">JPEG (extensión) · 1415 × 1415 (Open Graph)</p>
+            </div>
+          </article>
+          <article class="card product" data-id="seed-merchandise-spider-man-keyring">
+            <figure>
+              <img
+                src="../public/images/catalog-placeholder.svg"
+                width="320"
+                height="320"
+                loading="lazy"
+                alt="Imagen provisoria de Llavero Spider-Man"
+              />
+              <figcaption>Imagen vigente de la ficha</figcaption>
+            </figure>
+            <div class="body">
+              <span class="pill">Permiso pendiente</span>
+              <h3>Llavero Spider-Man</h3>
+              <code>seed-merchandise-spider-man-keyring</code>
+              <p>Merchandising · Activo</p>
+              <p>
+                <strong>Referencia</strong> Llavero Marvel Spider-Man, Monogram · Referencia de
+                distribuidor A44628815; no equivale a UPC. Referencia comercial por confirmar.
+              </p>
+              <p>
+                Cambiar Vault Basics por Monogram y precisar el modelo de la ficha; retirar metal si
+                el material no consta.
+              </p>
+              <p>
+                <strong>Alt propuesto</strong> Llavero Marvel Spider-Man, Monogram, vista principal
+              </p>
+              <p class="actions">
+                <a
+                  href="https://www.elcorteingles.es/sorteo-stitch/A44628815-llavero-marvel-spider-man/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Abrir ficha de referencia</a
+                >
+                <a
+                  href="https://dam.elcorteingles.es/producto/www-001083130207588-00.jpg"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Ver imagen en origen</a
+                >
+              </p>
+              <p class="dim">JPEG (extensión)</p>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <a href="visual-asset-inventory.md">Inventario</a> ·
+      <a href="visual-asset-sources.csv">Fuentes y metadatos</a> ·
+      <a href="homepage-art-direction.md">Dirección artística</a>
+    </footer>
+    <script>
+      const cards = [...document.querySelectorAll('.product')]
+      const normalize = (value) =>
+        value
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .toLocaleLowerCase('es-AR')
+      const filter = document.querySelector('#filter')
+      filter.addEventListener('input', () => {
+        const query = normalize(filter.value.trim())
+        let visible = 0
+        cards.forEach((card) => {
+          card.hidden = !normalize(card.textContent).includes(query)
+          if (!card.hidden) visible++
+        })
+        document.querySelector('#count').textContent =
+          visible === 1 ? '1 ficha' : visible + ' fichas'
+      })
+    </script>
+  </body>
+</html>

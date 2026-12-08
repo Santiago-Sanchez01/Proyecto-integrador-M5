@@ -21,6 +21,27 @@ const renderShop = (path = '/shop') =>
 afterEach(() => vi.useRealTimers())
 
 describe('ShopPage', () => {
+  it('uses the collection filter and offers the catalog when Demon Slayer is empty', async () => {
+    vi.mocked(listProducts).mockResolvedValueOnce({ products: [], nextCursor: null })
+    renderShop('/shop?collection=demon-slayer')
+    expect(
+      await screen.findByText('Demon Slayer todavía no tiene productos disponibles'),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Explorar catálogo' })).toHaveAttribute('href', '/shop')
+    expect(listProducts).toHaveBeenCalledExactlyOnceWith(
+      { by: 'collection', value: 'demon-slayer' },
+      undefined,
+    )
+    expect(screen.queryByRole('link', { name: product.name })).not.toBeInTheDocument()
+  })
+
+  it('renders available products instead of the empty state when the collection is populated', async () => {
+    vi.mocked(listProducts).mockResolvedValueOnce(page)
+    renderShop('/shop?collection=demon-slayer')
+    expect(await screen.findByRole('link', { name: product.name })).toBeInTheDocument()
+    expect(screen.queryByText(/Demon Slayer todavía no tiene productos/)).not.toBeInTheDocument()
+  })
+
   it('renders the catalog heading and loading state', async () => {
     vi.mocked(listProducts).mockResolvedValueOnce(page)
     renderShop()

@@ -1,0 +1,92 @@
+.home-editorial-card,
+.home-spotlight {
+  background: radial-gradient(ellipse at 70% 24%, #302516, #171717 70%);
+}
+
+.home-universe-card {
+  aspect-ratio: 16 / 9;
+}
+
+.home-universe-card .home-media {
+  overflow: hidden;
+  border-radius: inherit;
+  --media-fit: contain;
+}
+
+.home-universe-card .home-media img {
+  opacity: 0;
+}
+
+.home-universe-card .home-media[data-loaded] img {
+  opacity: 1;
+}
+
+.home-universe-card:has(.home-media[data-loaded]) .home-universe-title {
+  visibility: hidden;
+}
+
+.home-media--universe-dc {
+  --media-position: 50% 46%;
+}
+
+.home-media--universe-marvel {
+  --media-position: 50% 53%;
+}
+
+.home-universe-card .home-media--universe-demon-slayer {
+  --media-fit: cover;
+  --media-position: 50% 42%;
+}
+
+.home-spotlight-art {
+  aspect-ratio: 3 / 4;
+}
+
+.home-spotlight .home-media {
+  --media-fit: contain;
+}
+
+.home-media--collection-optimus-prime {
+  --media-position: 50% 15%;
+}
+
+.home-media--collection-star-wars {
+  --media-position: 54% 12%;
+}
+
+.home-spotlight-emblem {
+  position: absolute;
+  inset: 18% 24% auto;
+  width: 52%;
+  height: auto;
+  color: #d4af3740;
+}
+
+.home-spotlight:has(.home-media[data-loaded]) .home-spotlight-emblem {
+  visibility: hidden;
+}
+
+@media (min-width: 768px) {
+  .home-spotlight-art {
+    aspect-ratio: auto;
+    height: clamp(19rem, 40vw, 25rem);
+    background-color: #101010;
+  }
+
+  .home-spotlight-art .home-media {
+    --media-position: center;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .home-editorial-card,
+  .home-editorial-card svg {
+    transition:
+      border-color 160ms ease,
+      transform 160ms ease;
+  }
+
+  .home-editorial-card:hover svg {
+    transform: translateX(0.2rem);
+  }
+}
